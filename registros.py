@@ -1,4 +1,4 @@
-"""barra de botones y visor de registros del modelo."""
+# barra de botones y visor de registros del modelo.
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import date, time
@@ -127,8 +127,7 @@ MODULOS_CLASE = {'Socio': 'socios', 'Cuota': 'cuotas', 'Directiva': 'directivas'
 
 
 def valor_visible(valor, formatear_id):
-    """convierte tipos de datos y relaciones del modelo en texto legible sin alterar el objeto original."""
-    # convierte valores vacíos, enumeraciones, booleanos, fechas y horas a texto.
+    # convierte tipos de datos y relaciones del modelo en texto legible sin alterar el objeto original.
     if valor is None:
         return ""
     if isinstance(valor, Enum):
@@ -151,7 +150,7 @@ def valor_visible(valor, formatear_id):
 
 
 def preparar_registro(objeto, modulo, formatear_id):
-    """crea una copia en diccionario para el visor; no modifica el registro original."""
+    # crea una copia en diccionario para el visor; no modifica el registro original.
     # getattr consulta las propiedades públicas definidas en campos.
     fila = {campo: valor_visible(getattr(objeto, campo), formatear_id)
             for campo in CAMPOS[modulo]}
@@ -160,17 +159,14 @@ def preparar_registro(objeto, modulo, formatear_id):
 
 
 def nombre_columna(campo):
-    """formatea el nombre interno de un atributo para mostrarlo como encabezado legible de columna."""
+    # formatea el nombre interno de un atributo para mostrarlo como encabezado legible de columna.
     if campo == "id":
         return "ID"
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", campo).replace("_", " ").capitalize()
 
 
 def ver_registros(padre, titulo, registros, modulo, formatear_id):
-    """
-    crea una ventana secundaria donde se muestran
-    todos los registros que han sido guardados.
-    """
+    # crea una ventana secundaria donde se muestran todos los registros que han sido guardados.
     # comprobamos si la lista de registros está vacía.
     if not registros:
         # si no existen registros, mostramos un mensaje informativo.
@@ -246,4 +242,82 @@ def ver_registros(padre, titulo, registros, modulo, formatear_id):
     # ubicamos la tabla en la primera fila y primera columna.
     tabla.grid(row=0, column=0, sticky="nsew")
 
-    #
+    # ubicamos la barra vertical a la derecha de la tabla.
+    sy.grid(row=0, column=1, sticky="ns")
+
+    # ubicamos la barra horizontal debajo de la tabla.
+    sx.grid(row=1, column=0, sticky="ew")
+
+    # permitimos que la primera fila del contenedor se expanda.
+    caja.rowconfigure(0, weight=1)
+
+    # permitimos que la primera columna del contenedor se expanda.
+    caja.columnconfigure(0, weight=1)
+
+    # recorremos todos los registros guardados.
+    for i, r in enumerate(registros):
+        # insertamos cada registro como una nueva fila de la tabla.
+        # iid identifica cada fila mediante un número.
+        # replace() reemplaza los saltos de línea por espacios.
+        tabla.insert(
+            "",
+            "end",
+            iid=str(i),
+            values=[str(r.get(c, "")).replace("\n", " ") for c in columnas]
+        )
+
+    # creamos un cuadro de texto para mostrar los detalles del registro seleccionado.
+    # height=8 establece su altura y state="disabled" impide modificarlo.
+    detalle = tk.Text(
+        v,
+        height=8,
+        wrap="word",
+        state="disabled"
+    )
+
+    # ubicamos el cuadro de detalles debajo de la tabla.
+    detalle.pack(fill="x", padx=8, pady=(0, 8))
+
+    def mostrar(_):
+        # muestra los detalles del registro cuando el usuario selecciona una fila de la tabla.
+        # comprobamos si existe alguna fila seleccionada.
+        if not tabla.selection():
+            return
+
+        # obtenemos el registro correspondiente a la fila seleccionada.
+        # selection()[0] devuelve el identificador de la fila.
+        r = registros[int(tabla.selection()[0])]
+
+        # habilitamos temporalmente el cuadro de texto para modificarlo.
+        detalle.config(state="normal")
+
+        # eliminamos el contenido anterior del cuadro de detalles.
+        detalle.delete("1.0", "end")
+
+        # insertamos todos los datos del registro.
+        # items() permite recorrer las claves y valores del diccionario.
+        detalle.insert(
+            "1.0",
+            "\n".join(f"{nombre_columna(k)}: {val}" for k, val in r.items())
+        )
+
+        # volvemos a bloquear el cuadro de texto para evitar modificaciones.
+        detalle.config(state="disabled")
+
+    # asociamos el evento de selección de una fila con la función mostrar().
+    # cuando el usuario selecciona un registro, se muestran sus detalles.
+    tabla.bind("<<TreeviewSelect>>", mostrar)
+
+
+def crear_barra_botones(parent, cmd_guardar, cmd_limpiar, ventana, modulo, base, formatear_id):
+    # crea los cuatro botones con los callbacks originales de cada formulario.
+    # recibe los widgets contenedores, dos funciones, la clave del módulo y el diccionario compartido.
+    f = ttk.Frame(parent, padding=(10, 8))
+    # empaquetar primero la barra evita que el formulario oculte los botones.
+    f.pack(fill="x", side="bottom", before=parent.pack_slaves()[0])
+    ttk.Button(f, text="Guardar", command=cmd_guardar).pack(side="right", padx=5)
+    ttk.Button(f, text="Limpiar", command=cmd_limpiar).pack(side="right", padx=5)
+    # lambda consulta la lista actual al pulsar el botón, no al crear la ventana.
+    ttk.Button(f, text="Ver registros", command=lambda: ver_registros(
+        ventana, ventana.title(), base[modulo], modulo, formatear_id)).pack(side="right", padx=5)
+    ttk.Button(f, text="Cerrar", command=ventana.destroy).pack(side="left", padx=5)
