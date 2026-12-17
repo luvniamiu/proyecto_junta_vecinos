@@ -1,0 +1,30 @@
+Inicializar Git en tu carpeta
+git init
+
+Agregar todos tus archivos (main.py y la carpeta clases/)
+git add .
+
+Guardar tu primera versión con un mensaje
+git commit -m "Primera versión: estructura de clases y ventanas Tkinter"
+
+Asegurar que la rama principal se llame main
+git branch -M main
+
+Conectar tu carpeta con el repositorio que creaste en GitHub
+git remote add origin https://github.com/luvniamiu/proyecto_junta_vecinos.git
+
+Subir los archivos a GitHub
+git push -u origin main
+
+-----------------------------------------------------------
+
+Actualizacion 
+
+Prepara todos los archivos que modificaste
+git add .
+
+Guarda los cambios con un mensaje que describa qué hiciste
+git commit -m "Actualización: se agregó validación en ventana de cuotas"
+
+Sube los cambios a GitHub
+git push
