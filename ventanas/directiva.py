@@ -16,9 +16,10 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 3: GESTIÓN DE DIRECTIVA  -> clase Directiva
+# ventana 3: gestión de directiva -> clase directiva
 #-----------------------------------------------------------------------
 def abrir_ventana_directiva(root):
+    # crea y configura la ventana secundaria para registrar una nueva directiva.
     win = tk.Toplevel(root)
     win.title("3. Gestión de Directiva - Directiva")
     win.geometry("950x370")
@@ -39,12 +40,12 @@ def abrir_ventana_directiva(root):
     ent_periodo = ttk.Entry(frame, width=22)
     ent_periodo.grid(row=0, column=5, padx=5, pady=5)
 
-    # Selector de calendario para fecha de elección
+    # selector de calendario para fecha de elección
     ttk.Label(frame, text="Fecha Elección:").grid(row=1, column=0, sticky="e", padx=5, pady=5)
     cal_eleccion = crear_date_entry(frame)
     cal_eleccion.grid(row=1, column=1, padx=5, pady=5)
 
-    # Lista desplegable (Combobox) para lugar de elección
+    # lista desplegable (combobox) para lugar de elección
     ttk.Label(frame, text="Lugar Elección:").grid(row=1, column=2, sticky="e", padx=5, pady=5)
     cmb_lugar = ttk.Combobox(
         frame,
@@ -55,7 +56,7 @@ def abrir_ventana_directiva(root):
     cmb_lugar.current(0)
     cmb_lugar.grid(row=1, column=3, padx=5, pady=5)
 
-    # Selectores de calendario para inicio, término y creación
+    # selectores de calendario para inicio, término y creación
     ttk.Label(frame, text="Fecha Inicio:").grid(row=1, column=4, sticky="e", padx=5, pady=5)
     cal_inicio = crear_date_entry(frame)
     cal_inicio.grid(row=1, column=5, padx=5, pady=5)
@@ -71,13 +72,13 @@ def abrir_ventana_directiva(root):
     var_vigente = tk.BooleanVar(value=True)
     ttk.Checkbutton(frame, text="Directiva Vigente", variable=var_vigente).grid(row=2, column=5, sticky="w", padx=5, pady=5)
 
-    # Área de texto multilínea (Text) para observaciones
+    # área de texto multilínea (text) para observaciones
     ttk.Label(frame, text="Observaciones:").grid(row=3, column=0, sticky="ne", padx=5, pady=5)
     txt_obs = crear_text_area(frame, width=65, height=3)
     txt_obs.grid(row=3, column=1, columnspan=5, sticky="w", padx=5, pady=5)
 
-    # Registra la directiva y comprueba sus fechas.
     def guardar():
+        # valida los datos del formulario, crea el objeto directiva y lo guarda en memoria.
         try:
             directiva = Directiva(
                 id=leer_id(ent_id, "directivas"),
@@ -96,6 +97,7 @@ def abrir_ventana_directiva(root):
         guardar_registro("directivas", directiva, win, limpiar, "Directiva registrada.")
 
     def limpiar():
+        # actualiza el id correlativo y restablece todos los campos del formulario a su estado inicial.
         actualizar_id(ent_id, "directivas")
         cal_eleccion.set_date(date.today())
         cal_inicio.set_date(date.today())

@@ -18,9 +18,10 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 9: GESTIÓN DE PROYECTOS  -> clase Proyecto
+# ventana 9: gestión de proyectos -> clase proyecto
 #-----------------------------------------------------------------------
 def abrir_ventana_proyectos(root):
+    # crea y configura la ventana secundaria para registrar y gestionar proyectos comunitarios.
     win = tk.Toplevel(root)
     win.title("9. Gestión de Proyectos - Proyecto")
     win.geometry("950x420")
@@ -41,7 +42,7 @@ def abrir_ventana_proyectos(root):
     ent_presup = ttk.Entry(frame, width=22)
     ent_presup.grid(row=0, column=5, padx=5, pady=5)
 
-    # Selectores de calendario para inicio, término estimado y cancelación
+    # selectores de calendario para inicio, término estimado y cancelación
     ttk.Label(frame, text="Fecha Inicio:").grid(row=1, column=0, sticky="e", padx=5, pady=5)
     cal_inicio = crear_date_entry(frame)
     cal_inicio.grid(row=1, column=1, padx=5, pady=5)
@@ -54,13 +55,13 @@ def abrir_ventana_proyectos(root):
     cal_canc = crear_date_entry(frame)
     cal_canc.grid(row=1, column=5, padx=5, pady=5)
 
-    # Lista desplegable para estado del proyecto
+    # lista desplegable para estado del proyecto
     ttk.Label(frame, text="Estado Proyecto:").grid(row=2, column=0, sticky="e", padx=5, pady=5)
     cmb_estado = ttk.Combobox(frame, values=[e.value for e in EstadoProyecto], state="readonly", width=19)
     cmb_estado.current(0)
     cmb_estado.grid(row=2, column=1, padx=5, pady=5)
 
-    # Áreas de texto multilínea (Text) para descripción, objetivo y motivo de cancelación
+    # áreas de texto multilínea (text) para descripción, objetivo y motivo de cancelación
     ttk.Label(frame, text="Descripción:").grid(row=3, column=0, sticky="ne", padx=5, pady=5)
     txt_desc = crear_text_area(frame, width=65, height=2)
     txt_desc.grid(row=3, column=1, columnspan=5, sticky="w", padx=5, pady=5)
@@ -73,8 +74,8 @@ def abrir_ventana_proyectos(root):
     txt_canc = crear_text_area(frame, width=65, height=2)
     txt_canc.grid(row=5, column=1, columnspan=5, sticky="w", padx=5, pady=5)
 
-    # Crea el proyecto con sus datos y estado inicial.
     def guardar():
+        # valida los datos del formulario, crea el objeto proyecto y lo guarda en memoria.
         try:
             estado = EstadoProyecto(cmb_estado.get())
             cancelado = (estado == EstadoProyecto.CANCELADO)
@@ -89,7 +90,7 @@ def abrir_ventana_proyectos(root):
                 fechaInicio=cal_inicio.get_date(),
                 fechaTerminoEstimada=cal_term.get_date(),
                 estado=estado,
-                # Fecha y motivo de cancelación solo cuentan si el proyecto está CANCELADO
+                # fecha y motivo de cancelación solo cuentan si el proyecto está cancelado
                 fechaCancelacion=cal_canc.get_date() if cancelado else None,
                 motivoCancelacion=leer_texto(txt_canc) if cancelado else "")
         except ValueError as error:
@@ -98,6 +99,7 @@ def abrir_ventana_proyectos(root):
         guardar_registro("proyectos", proyecto, win, limpiar, "Proyecto guardado.")
 
     def limpiar():
+        # actualiza el id correlativo y restablece todos los campos del formulario a su estado inicial.
         actualizar_id(ent_id, "proyectos")
         cal_inicio.set_date(date.today())
         cal_term.set_date(date.today())

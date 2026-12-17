@@ -19,9 +19,10 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 2: GESTIÓN DE CUOTAS  -> clase Cuota (cada cuota pertenece a un Socio)
+# ventana 2: gestión de cuotas -> clase cuota (cada cuota pertenece a un socio)
 #-----------------------------------------------------------------------
 def abrir_ventana_cuotas(root):
+    # crea y configura la ventana secundaria para registrar cuotas asociadas a un socio.
     win = tk.Toplevel(root)
     win.title("2. Gestión de Cuotas - Cuota")
     win.geometry("950x290")
@@ -34,7 +35,7 @@ def abrir_ventana_cuotas(root):
     ent_id.grid(row=0, column=1, padx=5, pady=5)
     actualizar_id(ent_id, "cuotas")
 
-    # Lista desplegable (Combobox) de meses para el período
+    # lista desplegable (combobox) de meses para el período
     ttk.Label(frame, text="Período:").grid(row=0, column=2, sticky="e", padx=5, pady=5)
     cmb_periodo = ttk.Combobox(frame, values=MESES, state="readonly", width=19)
     cmb_periodo.current(0)
@@ -48,7 +49,7 @@ def abrir_ventana_cuotas(root):
     ent_recargo = ttk.Entry(frame, width=22)
     ent_recargo.grid(row=1, column=1, padx=5, pady=5)
 
-    # Selectores de calendario para emisión, vencimiento y pago
+    # selectores de calendario para emisión, vencimiento y pago
     ttk.Label(frame, text="Fecha Emisión:").grid(row=1, column=2, sticky="e", padx=5, pady=5)
     cal_emision = crear_date_entry(frame)
     cal_emision.grid(row=1, column=3, padx=5, pady=5)
@@ -61,7 +62,7 @@ def abrir_ventana_cuotas(root):
     cal_pago = crear_date_entry(frame)
     cal_pago.grid(row=2, column=1, padx=5, pady=5)
 
-    # Lista desplegable (Combobox) para medio de pago
+    # lista desplegable (combobox) para medio de pago
     ttk.Label(frame, text="Medio Pago:").grid(row=2, column=2, sticky="e", padx=5, pady=5)
     cmb_medio = ttk.Combobox(frame, values=["EFECTIVO", "TARJETA", "TRANSFERENCIA"], state="readonly", width=19)
     cmb_medio.current(0)
@@ -71,15 +72,15 @@ def abrir_ventana_cuotas(root):
     ent_comp = ttk.Entry(frame, width=22)
     ent_comp.grid(row=2, column=5, padx=5, pady=5)
 
-    # Casilla de verificación (Checkbutton) para cuota pagada
+    # casilla de verificación (checkbutton) para cuota pagada
     var_pagada = tk.BooleanVar()
     ttk.Checkbutton(frame, text="Pagada", variable=var_pagada).grid(row=3, column=1, sticky="w", padx=5, pady=8)
 
-    # NUEVO: socio al que pertenece la cuota (relación Socio 1 - 0..* Cuota)
+    # socio al que pertenece la cuota (relación socio 1 - 0..* cuota)
     cmb_socio = crear_selector(frame, "Socio:", 3, 2, opciones_socios)
 
-    # Crea la cuota vinculada al socio seleccionado.
     def guardar():
+        # valida los datos, crea la cuota vinculada al socio seleccionado y la guarda en memoria.
         try:
             pagada = var_pagada.get()
             if pagada and cal_pago.get_date() < cal_emision.get_date():
@@ -94,7 +95,7 @@ def abrir_ventana_cuotas(root):
                 recargo=leer_decimal(ent_recargo.get(), "el recargo"),
                 fechaEmision=cal_emision.get_date(),
                 vencimiento=cal_venc.get_date(),
-                # Fecha y medio de pago solo cuentan si la cuota está pagada
+                # fecha y medio de pago solo cuentan si la cuota está pagada
                 fechaPago=cal_pago.get_date() if pagada else None,
                 medioPago=cmb_medio.get() if pagada else "",
                 nroComprobante=ent_comp.get() if pagada else "",
@@ -105,8 +106,8 @@ def abrir_ventana_cuotas(root):
             return
         guardar_registro("cuotas", cuota, win, limpiar, "Cuota guardada.")
 
-    # Se conserva la selección del socio para ingresar otra cuota si hace falta.
     def limpiar():
+        # actualiza el id correlativo y restablece el formulario conservando el socio seleccionado.
         actualizar_id(ent_id, "cuotas")
         cal_emision.set_date(date.today())
         cal_venc.set_date(date.today())

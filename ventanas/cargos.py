@@ -22,10 +22,11 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 4: ASIGNACIÓN Y RELEVO DE CARGO  -> clase CargoAsignado
-# (pertenece a una Directiva y lo ocupa un Socio)
+# ventana 4: asignación y relevo de cargo -> clase cargoasignado
+# (pertenece a una directiva y lo ocupa un socio)
 #-----------------------------------------------------------------------
 def abrir_ventana_cargos(root):
+    # crea y configura la ventana secundaria para asignar o relevar cargos en una directiva.
     win = tk.Toplevel(root)
     win.title("4. Cargos Asignados - CargoAsignado")
     win.geometry("950x470")
@@ -38,7 +39,7 @@ def abrir_ventana_cargos(root):
     ent_id.grid(row=0, column=1, padx=5, pady=5)
     actualizar_id(ent_id, "cargos")
 
-    # Listas desplegables (Combobox) para cargo asignado y cargo reemplazado
+    # listas desplegables (combobox) para cargo asignado y cargo reemplazado
     ttk.Label(frame, text="Cargo:").grid(row=0, column=2, sticky="e", padx=5, pady=5)
     cmb_cargo = ttk.Combobox(frame, values=CARGOS, state="readonly", width=19)
     cmb_cargo.current(0)
@@ -49,7 +50,7 @@ def abrir_ventana_cargos(root):
     cmb_reemplaza.current(0)
     cmb_reemplaza.grid(row=0, column=5, padx=5, pady=5)
 
-    # Selectores de calendario para rango de fechas (Desde / Hasta)
+    # selectores de calendario para rango de fechas (desde / hasta)
     ttk.Label(frame, text="Desde:").grid(row=1, column=0, sticky="e", padx=5, pady=5)
     cal_desde = crear_date_entry(frame)
     cal_desde.grid(row=1, column=1, padx=5, pady=5)
@@ -63,7 +64,7 @@ def abrir_ventana_cargos(root):
     ttk.Checkbutton(frame, text="Es Sustituto", variable=var_sustituto).grid(row=1, column=4, sticky="e", padx=5, pady=5)
     ttk.Checkbutton(frame, text="Vigente", variable=var_vigente).grid(row=1, column=5, sticky="w", padx=5, pady=5)
 
-    # Áreas de texto multilínea (Text) para motivos y observaciones
+    # áreas de texto multilínea (text) para motivos y observaciones
     ttk.Label(frame, text="Motivo Asignación:").grid(row=2, column=0, sticky="ne", padx=5, pady=5)
     txt_mot_asig = crear_text_area(frame, width=65, height=2)
     txt_mot_asig.grid(row=2, column=1, columnspan=5, sticky="w", padx=5, pady=5)
@@ -76,12 +77,12 @@ def abrir_ventana_cargos(root):
     txt_obs = crear_text_area(frame, width=65, height=2)
     txt_obs.grid(row=4, column=1, columnspan=5, sticky="w", padx=5, pady=5)
 
-    # NUEVO: directiva a la que pertenece el cargo y socio que lo ocupa (relaciones del diagrama)
+    # directiva a la que pertenece el cargo y socio que lo ocupa (relaciones del diagrama)
     cmb_directiva = crear_selector(frame, "Directiva:", 5, 0, opciones_directivas)
     cmb_socio = crear_selector(frame, "Socio:", 5, 2, opciones_socios)
 
-    # Asocia el cargo a una directiva y a un socio habilitado, si está vigente.
     def guardar():
+        # asocia el cargo a una directiva y a un socio habilitado, si está vigente, y lo guarda en memoria.
         try:
             vigente = var_vigente.get()
             cargo_asignado = CargoAsignado(
@@ -90,7 +91,7 @@ def abrir_ventana_cargos(root):
                 esSustituto=var_sustituto.get(),
                 reemplazaA=None if cmb_reemplaza.get() == "NINGUNO" else Cargo(cmb_reemplaza.get()),
                 desde=cal_desde.get_date(),
-                # "Hasta" solo cuenta si el cargo ya no está vigente
+                # "hasta" solo cuenta si el cargo ya no está vigente
                 hasta=None if vigente else cal_hasta.get_date(),
                 vigente=vigente,
                 motivoAsignacion=leer_texto(txt_mot_asig),
@@ -104,6 +105,7 @@ def abrir_ventana_cargos(root):
         guardar_registro("cargos", cargo_asignado, win, limpiar, "Asignación de cargo guardada.")
 
     def limpiar():
+        # actualiza el id correlativo y restablece todos los campos del formulario a su estado inicial.
         actualizar_id(ent_id, "cargos")
         cal_desde.set_date(date.today())
         cal_hasta.set_date(date.today())

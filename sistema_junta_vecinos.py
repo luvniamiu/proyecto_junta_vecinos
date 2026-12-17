@@ -12,24 +12,31 @@ from ventanas.participacion import abrir_ventana_participacion
 
 
 #-----------------------------------------------------------------------
-# VENTANA PRINCIPAL: menú de acceso a los diez módulos
+# ventana principal: menú de acceso a los diez módulos
 #-----------------------------------------------------------------------
 def iniciar_sistema():
-    # Creación de la ventana principal
+    """
+    inicializa la ventana raíz principal del sistema y construye el menú
+    de botones que permite abrir las diez ventanas secundarias (módulos)
+    y salir de la aplicación.
+    """
+    # creación y configuración básica de la ventana principal
     root = tk.Tk()
     root.title("Sistema de Gestión - Junta de Vecinos")
     root.geometry("460x520")
     root.resizable(False, False)
 
+    # encabezado con el título e instrucción principal
     header = ttk.Frame(root, padding=15)
     header.pack(fill="x")
     ttk.Label(header, text="Sistema Junta de Vecinos", font=("Segoe UI", 14, "bold")).pack()
     ttk.Label(header, text="Seleccione un módulo para gestionar:", font=("Segoe UI", 10)).pack(pady=(4, 0))
 
+    # contenedor central para los botones del menú
     menu_frame = ttk.Frame(root, padding=(30, 5))
     menu_frame.pack(fill="both", expand=True)
 
-    # Lista de botones que abren cada ventana secundaria (Toplevel)
+    # lista de botones que abren cada ventana secundaria (toplevel)
     modulos = [
         ("1. Gestión de Socios", lambda: abrir_ventana_socios(root)),
         ("2. Gestión de Cuotas", lambda: abrir_ventana_cuotas(root)),
@@ -43,17 +50,19 @@ def iniciar_sistema():
         ("10. Integrantes de Proyectos", lambda: abrir_ventana_participacion(root)),
     ]
 
+    # crea y empaqueta un botón por cada módulo definido en la lista
     for texto, comando in modulos:
         ttk.Button(menu_frame, text=texto, command=comando).pack(fill="x", pady=4)
 
+    # pie de ventana con el botón para cerrar completamente la aplicación
     footer = ttk.Frame(root, padding=10)
     footer.pack(fill="x", side="bottom")
     ttk.Button(footer, text="Salir del Sistema", command=root.destroy).pack(side="right", padx=20)
 
-    # Mantiene activa la interfaz hasta que se cierre la ventana principal.
+    # mantiene activa la interfaz hasta que se cierre la ventana principal.
     root.mainloop()
 
 
-# Evita abrir la interfaz cuando este archivo se importa como módulo.
+# evita abrir la interfaz cuando este archivo se importa como módulo.
 if __name__ == "__main__":
     iniciar_sistema()

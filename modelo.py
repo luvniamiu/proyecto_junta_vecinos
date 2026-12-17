@@ -1,13 +1,14 @@
-# Modelo del dominio: entidades, asociaciones y reglas de negocio del UML.
+# modelo del dominio: entidades, asociaciones y reglas de negocio del uml.
 import math
 from datetime import date, time
 from enum import Enum
 
 
 # ======================================================================
-# Enumeraciones
+# enumeraciones
 # ======================================================================
 class EstadoSocio(Enum):
+    # estados posibles en los que puede encontrarse un socio.
     ACTIVO = "ACTIVO"
     ATRASADO = "ATRASADO"
     SUSPENDIDO = "SUSPENDIDO"
@@ -15,6 +16,7 @@ class EstadoSocio(Enum):
 
 
 class Cargo(Enum):
+    # cargos disponibles dentro de la directiva de la junta de vecinos.
     PRESIDENTE = "PRESIDENTE"
     VICEPRESIDENTE = "VICEPRESIDENTE"
     SECRETARIO = "SECRETARIO"
@@ -25,18 +27,20 @@ class Cargo(Enum):
 
 
 class RolProyecto(Enum):
+    # roles que puede desempeñar un socio dentro de un proyecto.
     ENCARGADO = "ENCARGADO"
     PARTICIPANTE = "PARTICIPANTE"
 
 
 class EstadoProyecto(Enum):
+    # estados del ciclo de vida de un proyecto comunitario.
     PROPUESTO = "PROPUESTO"
     EN_EJECUCION = "EN_EJECUCION"
     FINALIZADO = "FINALIZADO"
     CANCELADO = "CANCELADO"
 
 
-# Quién reemplaza a quién al relegar un cargo (nota del diagrama 1)
+# quién reemplaza a quién al relegar un cargo (nota del diagrama 1)
 REEMPLAZOS = {
     Cargo.PRESIDENTE: Cargo.VICEPRESIDENTE,
     Cargo.SECRETARIO: Cargo.SECRETARIO_SUSTITUTO,
@@ -45,12 +49,13 @@ REEMPLAZOS = {
 
 
 # ======================================================================
-# Utilidades internas
+# utilidades internas
 # ======================================================================
 def con_getters(*nombres):
-    """Crea una propiedad de solo lectura por cada atributo privado (-nombre)."""
-    # Genera los getters sin repetir una propiedad por cada atributo.
+    # crea una propiedad de solo lectura por cada atributo privado (-nombre).
+    # genera los getters sin repetir una propiedad por cada atributo.
     def aplicar(clase):
+        # asigna las propiedades de solo lectura a la clase indicada.
         for n in nombres:
             setattr(clase, n, property(lambda self, _n="_" + n: getattr(self, _n)))
         return clase
@@ -58,20 +63,23 @@ def con_getters(*nombres):
 
 
 class Entidad:
-    """Base de las clases con atributo id: evita que el id se repita dentro de una clase."""
+    # base de las clases con atributo id: evita que el id se repita dentro de una clase.
 
-    # Cada subclase mantiene su propio conjunto de identificadores usados.
+    # cada subclase mantiene su propio conjunto de identificadores usados.
     def __init_subclass__(cls, **kwargs):
+        # inicializa un conjunto de ids independiente para cada subclase que herede de entidad.
         super().__init_subclass__(**kwargs)
         cls._ids = set()
 
     @classmethod
     def siguiente_id(cls):
+        # calcula y devuelve el siguiente id entero disponible para la clase.
         return max(cls._ids, default=0) + 1
 
     @classmethod
     def _reservar_id(cls, id):
-        # Reserva un entero único para esta clase; no incluye la letra visual.
+        # valida y reserva un id entero positivo y único dentro de la clase.
+        # reserva un entero único para esta clase; no incluye la letra visual.
         if id is None:
             id = cls.siguiente_id()
         if not isinstance(id, int) or id <= 0:
@@ -82,8 +90,9 @@ class Entidad:
         return id
 
 
-# Validaciones comunes para evitar repetir comprobaciones en los constructores.
+# validaciones comunes para evitar repetir comprobaciones en los constructores.
 def _texto(valor, nombre, obligatorio=False):
+    # limpia espacios de un texto y valida que no esté vacío si es obligatorio.
     valor = (valor or "").strip()
     if obligatorio and not valor:
         raise ValueError(f"Debe ingresar {nombre}.")
@@ -91,6 +100,7 @@ def _texto(valor, nombre, obligatorio=False):
 
 
 def _fecha(valor, nombre, obligatoria=True):
+    # valida que el valor sea una fecha (date) y comprueba si es obligatoria.
     if valor is None:
         if obligatoria:
             raise ValueError(f"Debe ingresar {nombre}.")
@@ -101,14 +111,15 @@ def _fecha(valor, nombre, obligatoria=True):
 
 
 def _hora(valor, nombre):
+    # valida que el valor, si existe, sea un objeto de tipo hora (time).
     if valor is not None and not isinstance(valor, time):
         raise ValueError(f"{nombre} no es una hora válida.")
     return valor
 
 
 def _validar_rut(rut):
-    """Valida un RUT chileno con el algoritmo módulo 11 y lo devuelve como 12345678-5.
-    Acepta puntos y guion (12.345.678-5) o sin ellos (123456785)."""
+    # valida un rut chileno con el algoritmo módulo 11 y lo devuelve como 12345678-5.
+    # acepta puntos y guion (12.345.678-5) o sin ellos (123456785).
     limpio = rut.replace(".", "").replace(" ", "").upper()
     if "-" in limpio:
         cuerpo, _, dv = limpio.rpartition("-")
@@ -116,7 +127,7 @@ def _validar_rut(rut):
         cuerpo, dv = limpio[:-1], limpio[-1:]
     if not cuerpo.isdigit() or not 7 <= len(cuerpo) <= 8 or len(dv) != 1 or dv not in "0123456789K":
         raise ValueError("El RUT no es válido. Use el formato 12.345.678-5 o 12345678-5.")
-    # Se multiplica cada dígito, de derecha a izquierda, por 2, 3, 4, 5, 6, 7, 2, 3...
+    # se multiplica cada dígito, de derecha a izquierda, por 2, 3, 4, 5, 6, 7, 2, 3...
     suma = sum(int(d) * (2 + i % 6) for i, d in enumerate(reversed(cuerpo)))
     resto = 11 - suma % 11
     esperado = "0" if resto == 11 else "K" if resto == 10 else str(resto)
@@ -125,8 +136,9 @@ def _validar_rut(rut):
     return f"{cuerpo}-{dv}"
 
 
-# Rechaza negativos y valores especiales (NaN e infinito).
+# rechaza negativos y valores especiales (nan e infinito).
 def _no_negativo(valor, nombre):
+    # verifica que el valor numérico sea finito y mayor o igual a cero.
     if not math.isfinite(valor):
         raise ValueError(f"{nombre} debe ser un número válido.")
     if valor < 0:
@@ -135,16 +147,17 @@ def _no_negativo(valor, nombre):
 
 
 # ======================================================================
-# DIAGRAMA 1: Socio, Cuota, Directiva y CargoAsignado
+# diagrama 1: socio, cuota, directiva y cargoasignado
 # ======================================================================
 @con_getters("id", "rut", "nombre", "email", "telefono", "direccion",
              "fechaIngreso", "fechaRetiro", "motivoRetiro", "estado")
 class Socio(Entidad):
-    """«miembro de la organización». Un socio nunca se elimina: al retirarse queda RETIRADO."""
+    # miembro de la organización. un socio nunca se elimina: al retirarse queda retirado.
     _ruts = set()
 
     def __init__(self, id, rut, nombre, email, telefono, direccion, fechaIngreso,
                  fechaRetiro=None, motivoRetiro="", estado=EstadoSocio.ACTIVO):
+        # inicializa un socio validando su rut único, datos obligatorios, fechas y estado.
         rut = _validar_rut(_texto(rut, "el RUT", True))
         nombre = _texto(nombre, "el nombre", True)
         if rut in Socio._ruts:
@@ -157,7 +170,7 @@ class Socio(Entidad):
         if estado == EstadoSocio.RETIRADO and not motivoRetiro:
             raise ValueError("Un socio RETIRADO necesita un motivo de retiro.")
         self._id = self._reservar_id(id)
-        # Se registra el RUT normalizado para impedir duplicados.
+        # se registra el rut normalizado para impedir duplicados.
         Socio._ruts.add(rut)
         self._rut = rut
         self._nombre = nombre
@@ -168,28 +181,32 @@ class Socio(Entidad):
         self._fechaRetiro = fechaRetiro
         self._motivoRetiro = motivoRetiro
         self._estado = estado
-        self._cuotas = []          # extremo de la asociación "paga" (Socio 1 - 0..* Cuota)
+        self._cuotas = []          # extremo de la asociación "paga" (socio 1 - 0..* cuota)
 
     @property
     def cuotas(self):
+        # devuelve una tupla de solo lectura con las cuotas asociadas al socio.
         return tuple(self._cuotas)
 
     def actualizarEstado(self, estado):
+        # actualiza el estado del socio validando que pertenezca a estadosocio.
         if not isinstance(estado, EstadoSocio):
             raise ValueError("El estado del socio no es válido.")
         self._estado = estado
 
     def actualizarContacto(self, email, telefono):
+        # actualiza el correo y/o teléfono exigiendo al menos un medio de contacto.
         email, telefono = _texto(email, "el correo"), _texto(telefono, "el teléfono")
         if not email and not telefono:
             raise ValueError("Debe ingresar al menos un medio de contacto (correo o teléfono).")
         self._email, self._telefono = email, telefono
 
     def estaHabilitado(self):
-        """Solo un socio ACTIVO puede votar, ocupar cargos, ser encargado y contar para el quórum."""
+        # solo un socio activo puede votar, ocupar cargos, ser encargado y contar para el quórum.
         return self._estado == EstadoSocio.ACTIVO
 
     def retirar(self, motivo):
+        # marca al socio como retirado guardando la fecha actual y el motivo obligatorio.
         motivo = _texto(motivo, "el motivo del retiro", True)
         if self._estado == EstadoSocio.RETIRADO:
             raise ValueError("El socio ya está RETIRADO.")
@@ -198,15 +215,18 @@ class Socio(Entidad):
         self._motivoRetiro = motivo
 
     def __str__(self):
+        # devuelve una representación en texto del socio con su rut y nombre.
         return f"{self._rut} - {self._nombre}"
 
 
 @con_getters("id", "periodo", "monto", "recargo", "fechaEmision", "vencimiento",
              "fechaPago", "medioPago", "nroComprobante", "pagada")
 class Cuota(Entidad):
+    # representa una cuota económica asociada a un socio.
 
     def __init__(self, id, periodo, monto, recargo, fechaEmision, vencimiento,
                  fechaPago, medioPago, nroComprobante, pagada, socio):
+        # inicializa una cuota validando montos, fechas y vinculándola con su socio.
         if not isinstance(socio, Socio):
             raise ValueError("Debe seleccionar el socio de la cuota.")
         periodo = _texto(periodo, "el período", True)
@@ -230,16 +250,17 @@ class Cuota(Entidad):
         self._nroComprobante = _texto(nroComprobante, "el comprobante")
         self._pagada = bool(pagada)
         self._socio = socio
-        # Enlaza la cuota con su socio en ambos sentidos.
+        # enlaza la cuota con su socio en ambos sentidos.
         socio._cuotas.append(self)
 
     @property
     def socio(self):
+        # devuelve el socio al que pertenece la cuota.
         return self._socio
 
-    # Estos dos métodos aparecen en la clase Cuota del diagrama 1
+    # estos dos métodos aparecen en la clase cuota del diagrama 1
     def agregarCuota(self, cuota):
-        """Deja `cuota` asociada al mismo socio de esta cuota."""
+        # deja la cuota indicada asociada al mismo socio de esta cuota.
         if cuota is self or cuota in self._socio._cuotas:
             return
         cuota._socio._cuotas.remove(cuota)
@@ -247,12 +268,13 @@ class Cuota(Entidad):
         self._socio._cuotas.append(cuota)
 
     def calcularDeuda(self):
-        """Lo que falta pagar de esta cuota (monto + recargo si está vencida)."""
+        # calcula lo que falta pagar de esta cuota (monto + recargo si está vencida).
         if self._pagada:
             return 0.0
         return self._monto + self.calcularRecargo()
 
     def registrarPago(self, fecha, medio):
+        # marca la cuota como pagada guardando la fecha y el medio de pago.
         if self._pagada:
             raise ValueError("La cuota ya está pagada.")
         self._fechaPago = _fecha(fecha, "la fecha de pago")
@@ -260,10 +282,12 @@ class Cuota(Entidad):
         self._pagada = True
 
     def estaVencida(self):
+        # indica si la cuota no está pagada y ya superó su fecha de vencimiento.
         return (not self._pagada) and date.today() > self._vencimiento
 
-    # Calcula el atraso hasta el pago o hasta la fecha actual.
+    # calcula el atraso hasta el pago o hasta la fecha actual.
     def diasAtraso(self):
+        # calcula los días de atraso respecto a la fecha de vencimiento.
         if self._pagada and self._fechaPago:
             return max(0, (self._fechaPago - self._vencimiento).days)
         if self.estaVencida():
@@ -271,16 +295,18 @@ class Cuota(Entidad):
         return 0
 
     def calcularRecargo(self):
-        """El recargo solo se cobra si la cuota está vencida."""
+        # devuelve el recargo aplicable; solo se cobra si la cuota está vencida.
         return self._recargo if self.estaVencida() else 0.0
 
 
 @con_getters("id", "nombre", "periodo", "fechaEleccion", "lugarEleccion", "fechaInicio",
              "fechaTermino", "vigente", "observaciones", "fechaCreacion")
 class Directiva(Entidad):
+    # representa una directiva de la organización y sus cargos asignados.
 
     def __init__(self, id, nombre, periodo, fechaEleccion, lugarEleccion, fechaInicio,
                  fechaTermino, vigente, observaciones, fechaCreacion):
+        # inicializa una directiva comprobando la coherencia entre fecha de inicio y término.
         nombre = _texto(nombre, "el nombre de la directiva", True)
         fechaInicio = _fecha(fechaInicio, "la fecha de inicio")
         fechaTermino = _fecha(fechaTermino, "la fecha de término")
@@ -296,28 +322,31 @@ class Directiva(Entidad):
         self._vigente = bool(vigente)
         self._observaciones = _texto(observaciones, "las observaciones")
         self._fechaCreacion = _fecha(fechaCreacion, "la fecha de creación")
-        self._cargos = []          # composición: Directiva 1 - 0..* CargoAsignado
+        self._cargos = []          # composición: directiva 1 - 0..* cargoasignado
 
     @property
     def cargos(self):
+        # devuelve una tupla de solo lectura con los cargos asignados a la directiva.
         return tuple(self._cargos)
 
     def sustitutoDe(self, cargo):
-        """Socio que reemplaza al titular del cargo (vicepresidente, secretario o tesorero sustituto)."""
+        # devuelve el socio que reemplaza al titular del cargo indicado si está vigente.
         reemplazo = REEMPLAZOS.get(cargo)
         for ca in self._cargos:
             if reemplazo is not None and ca.cargo == reemplazo and ca.estaVigente():
                 return ca.socio
         return None
 
-    # Busca el cargo vigente de un socio dentro de esta directiva.
+    # busca el cargo vigente de un socio dentro de esta directiva.
     def cargoDe(self, socio):
+        # devuelve el cargo vigente que ocupa un socio en esta directiva, o none.
         for ca in self._cargos:
             if ca.socio is socio and ca.estaVigente():
                 return ca.cargo
         return None
 
     def convocarReunion(self, fecha):
+        # crea una nueva reunión ordinaria convocada para la fecha indicada.
         return Reunion(id=None, fecha=fecha, horaInicio=None, horaTermino=None, lugar="",
                        tipo="ORDINARIA", tabla="", quorumMinimo=0,
                        quorumAlcanzado=False, realizada=False)
@@ -326,9 +355,11 @@ class Directiva(Entidad):
 @con_getters("id", "cargo", "esSustituto", "reemplazaA", "desde", "hasta", "vigente",
              "motivoAsignacion", "motivoRelevo", "observaciones")
 class CargoAsignado(Entidad):
+    # vincula un cargo de una directiva con el socio que lo ocupa.
 
     def __init__(self, id, cargo, esSustituto, reemplazaA, desde, hasta, vigente,
                  motivoAsignacion, motivoRelevo, observaciones, directiva, socio):
+        # crea una asignación de cargo validando que el socio esté activo y sin duplicados.
         if not isinstance(directiva, Directiva):
             raise ValueError("Debe seleccionar la directiva.")
         if not isinstance(socio, Socio):
@@ -342,7 +373,7 @@ class CargoAsignado(Entidad):
         if hasta is not None and hasta < desde:
             raise ValueError("La fecha 'hasta' no puede ser anterior a 'desde'.")
         motivoRelevo = _texto(motivoRelevo, "el motivo del relevo")
-        # Un cargo vigente exige un socio habilitado y evita asignaciones duplicadas.
+        # un cargo vigente exige un socio habilitado y evita asignaciones duplicadas.
         if vigente:
             if not socio.estaHabilitado():
                 raise ValueError("Solo un socio ACTIVO puede ocupar un cargo.")
@@ -366,20 +397,22 @@ class CargoAsignado(Entidad):
         self._observaciones = _texto(observaciones, "las observaciones")
         self._directiva = directiva
         self._socio = socio
-        # La directiva conserva la referencia a este cargo asignado.
+        # la directiva conserva la referencia a este cargo asignado.
         directiva._cargos.append(self)
 
     @property
     def directiva(self):
+        # devuelve la directiva a la que pertenece este cargo asignado.
         return self._directiva
 
     @property
     def socio(self):
+        # devuelve el socio que ocupa o ocupó el cargo.
         return self._socio
 
-    # asignarCargo y relegarCargo aparecen en esta clase en el diagrama 1
+    # asignarcargo y relegarcargo aparecen en esta clase en el diagrama 1
     def asignarCargo(self, socio, cargo):
-        """Asigna este registro a `socio` con el `cargo` indicado."""
+        # asigna este registro al socio con el cargo indicado validando disponibilidad.
         if not isinstance(socio, Socio) or not isinstance(cargo, Cargo):
             raise ValueError("Socio o cargo no válidos.")
         if not socio.estaHabilitado():
@@ -388,21 +421,23 @@ class CargoAsignado(Entidad):
                for c in self._directiva.cargos):
             raise ValueError("Ese socio ya ocupa otro cargo vigente en esta directiva "
                              "(un socio solo puede tener un cargo).")
-        # La misma restricción de unicidad que se aplica al crear un cargo.
+        # la misma restricción de unicidad que se aplica al crear un cargo.
         if cargo != Cargo.DIRECTOR and any(
                 c is not self and c.cargo == cargo and c.estaVigente()
                 for c in self._directiva.cargos):
             raise ValueError(f"El cargo {cargo.value} ya está ocupado en esta directiva.")
-        # Reactiva la asignación tras comprobar que el nuevo cargo está disponible.
+        # reactiva la asignación tras comprobar que el nuevo cargo está disponible.
         self._socio, self._cargo = socio, cargo
         self._vigente, self._hasta, self._motivoRelevo = True, None, ""
 
     def relegarCargo(self, socio, cargo, motivo):
+        # releva el cargo verificando que coincida con el socio y cargo actuales.
         if self._socio is not socio or self._cargo != cargo:
             raise ValueError("Este registro no corresponde a ese socio y cargo.")
         self.relegar(motivo, date.today())
 
     def relegar(self, motivo, fecha):
+        # finaliza la vigencia del cargo registrando la fecha y el motivo del relevo.
         motivo = _texto(motivo, "el motivo del relevo", True)
         if not self.estaVigente():
             raise ValueError("El cargo ya no está vigente.")
@@ -410,21 +445,23 @@ class CargoAsignado(Entidad):
         self._hasta = _fecha(fecha, "la fecha del relevo")
         self._motivoRelevo = motivo
 
-    # Considera tanto el estado como la fecha de término del cargo.
+    # considera tanto el estado como la fecha de término del cargo.
     def estaVigente(self):
+        # indica si el cargo sigue vigente considerando su estado y fecha de término.
         return self._vigente and (self._hasta is None or self._hasta >= date.today())
 
 
 # ======================================================================
-# DIAGRAMA 2: Reunión, Asistencia, Acta, Acuerdo, Proyecto y Participacion
+# diagrama 2: reunión, asistencia, acta, acuerdo, proyecto y participacion
 # ======================================================================
 @con_getters("id", "fecha", "horaInicio", "horaTermino", "lugar", "tipo", "tabla",
              "quorumMinimo", "realizada")
 class Reunion(Entidad):
-    """Reunión (en el código se escribe sin tilde)."""
+    # reunión de la junta de vecinos (en el código se escribe sin tilde).
 
     def __init__(self, id, fecha, horaInicio, horaTermino, lugar, tipo, tabla,
                  quorumMinimo, quorumAlcanzado, realizada):
+        # inicializa una reunión validando sus horarios y el quórum mínimo.
         fecha = _fecha(fecha, "la fecha de la reunión")
         horaInicio = _hora(horaInicio, "La hora de inicio")
         horaTermino = _hora(horaTermino, "La hora de término")
@@ -440,27 +477,31 @@ class Reunion(Entidad):
         self._tipo = _texto(tipo, "el tipo de reunión")
         self._tabla = _texto(tabla, "la tabla")
         self._quorumMinimo = quorumMinimo
-        self._quorumAlcanzado = False   # no se marca a mano: lo calcula hayQuorum()
+        self._quorumAlcanzado = False   # no se marca a mano: lo calcula hayquorum()
         self._realizada = bool(realizada)
-        self._asistencias = []     # composición: Reunión 1 - 0..* Asistencia
-        self._acta = None          # composición: Reunión 1 - 0..1 Acta
+        self._asistencias = []     # composición: reunión 1 - 0..* asistencia
+        self._acta = None          # composición: reunión 1 - 0..1 acta
 
     @property
     def asistencias(self):
-        # La tupla evita modificar directamente la colección desde el exterior.
+        # devuelve una tupla de solo lectura con las asistencias de la reunión.
+        # la tupla evita modificar directamente la colección desde el exterior.
         return tuple(self._asistencias)
 
     @property
     def acta(self):
+        # devuelve el acta generada para la reunión, o none si aún no existe.
         return self._acta
 
     @property
     def quorumAlcanzado(self):
-        # Se consulta el estado actual, no un valor fijado al crear la reunión.
+        # consulta dinámicamente si la reunión alcanza el quórum mínimo.
+        # se consulta el estado actual, no un valor fijado al crear la reunión.
         return self.hayQuorum()
 
-    # Crea una asistencia vinculada a esta reunión.
+    # crea una asistencia vinculada a esta reunión.
     def registrarAsistencia(self, socio, hora):
+        # registra como presente al socio indicado en esta reunión.
         return Asistencia(id=None, presente=True, horaLlegada=hora, horaSalida=None,
                           justificada=False, justificacion="",
                           conDerechoAVoto=socio.estaHabilitado(), representadoPor="",
@@ -468,14 +509,16 @@ class Reunion(Entidad):
                           reunion=self, socio=socio)
 
     def hayQuorum(self):
-        # Solo se cuentan las asistencias que cumplen las reglas del quórum.
+        # calcula si los asistentes que cuentan para quórum alcanzan el mínimo requerido.
+        # solo se cuentan las asistencias que cumplen las reglas del quórum.
         presentes = sum(1 for a in self._asistencias if a.cuentaParaQuorum())
-        # Sin ningún asistente que cuente nunca hay quórum, aunque el mínimo sea 0
+        # sin ningún asistente que cuente nunca hay quórum, aunque el mínimo sea 0
         self._quorumAlcanzado = presentes >= max(self._quorumMinimo, 1)
         return self._quorumAlcanzado
 
-    # Crea un acta con los datos básicos de la reunión y sus presentes.
+    # crea un acta con los datos básicos de la reunión y sus presentes.
     def generarActa(self):
+        # genera un acta asociada a esta reunión con el total de socios presentes.
         presentes = sum(1 for a in self._asistencias if a.presente)
         return Acta(id=None, numero=Acta.siguiente_id(), fecha=self._fecha, resumen="",
                     totalAsistentes=presentes, redactadaPor="", aprobada=False,
@@ -486,15 +529,17 @@ class Reunion(Entidad):
 @con_getters("id", "presente", "horaLlegada", "horaSalida", "justificada", "justificacion",
              "conDerechoAVoto", "representadoPor", "observaciones", "fechaRegistro")
 class Asistencia(Entidad):
+    # registro de asistencia o inasistencia de un socio a una reunión.
 
     def __init__(self, id, presente, horaLlegada, horaSalida, justificada, justificacion,
                  conDerechoAVoto, representadoPor, observaciones, fechaRegistro,
                  reunion, socio):
+        # crea una asistencia evitando duplicados por socio en la misma reunión.
         if not isinstance(reunion, Reunion):
             raise ValueError("Debe seleccionar la reunión.")
         if not isinstance(socio, Socio):
             raise ValueError("Debe seleccionar el socio.")
-        # Un socio solo puede tener una asistencia por reunión.
+        # un socio solo puede tener una asistencia por reunión.
         if any(a.socio is socio for a in reunion.asistencias):
             raise ValueError("Ese socio ya tiene asistencia registrada en esta reunión.")
         horaLlegada = _hora(horaLlegada, "La hora de llegada")
@@ -518,42 +563,48 @@ class Asistencia(Entidad):
         self._fechaRegistro = _fecha(fechaRegistro, "la fecha de registro")
         self._reunion = reunion
         self._socio = socio
-        # La reunión conserva el registro para calcular su quórum.
+        # la reunión conserva el registro para calcular su quórum.
         reunion._asistencias.append(self)
 
     @property
     def reunion(self):
+        # devuelve la reunión a la que pertenece este registro de asistencia.
         return self._reunion
 
     @property
     def socio(self):
+        # devuelve el socio asociado a este registro de asistencia.
         return self._socio
 
     def marcarPresente(self, hora):
+        # marca al socio como presente registrando su hora de llegada y limpiando justificaciones.
         self._presente = True
         self._horaLlegada = _hora(hora, "La hora de llegada")
         self._justificada, self._justificacion = False, ""
 
     def justificar(self, motivo):
+        # justifica la inasistencia de un socio ausente con el motivo indicado.
         motivo = _texto(motivo, "la justificación", True)
         if self._presente:
             raise ValueError("Un socio presente no puede justificar su inasistencia.")
         self._justificada, self._justificacion = True, motivo
 
     def cuentaParaQuorum(self):
-        """Cuenta solo si está presente, con derecho a voto y su socio está ACTIVO."""
+        # cuenta solo si está presente, con derecho a voto y su socio está activo.
         return self._presente and self._conDerechoAVoto and self._socio.estaHabilitado()
 
 
 @con_getters("id", "numero", "fecha", "resumen", "totalAsistentes", "redactadaPor",
              "aprobada", "fechaAprobacion", "observaciones", "fechaCreacion")
 class Acta(Entidad):
+    # documento oficial que resume lo tratado en una reunión y almacena sus acuerdos.
 
     def __init__(self, id, numero, fecha, resumen, totalAsistentes, redactadaPor, aprobada,
                  fechaAprobacion, observaciones, fechaCreacion, reunion):
+        # crea un acta verificando que la reunión no tenga ya una registrada.
         if not isinstance(reunion, Reunion):
             raise ValueError("Debe seleccionar la reunión del acta.")
-        # La relación del UML admite como máximo un acta por reunión.
+        # la relación del uml admite como máximo un acta por reunión.
         if reunion.acta is not None:
             raise ValueError("Esa reunión ya tiene un acta (una reunión tiene como máximo una).")
         if int(numero) <= 0:
@@ -574,27 +625,31 @@ class Acta(Entidad):
         self._observaciones = _texto(observaciones, "las observaciones")
         self._fechaCreacion = _fecha(fechaCreacion, "la fecha de creación")
         self._reunion = reunion
-        self._acuerdos = []        # composición: Acta 1 - 0..* Acuerdo
-        # Completa la asociación entre la reunión y su acta.
+        self._acuerdos = []        # composición: acta 1 - 0..* acuerdo
+        # completa la asociación entre la reunión y su acta.
         reunion._acta = self
 
     @property
     def reunion(self):
+        # devuelve la reunión asociada a esta acta.
         return self._reunion
 
     @property
     def acuerdos(self):
+        # devuelve una tupla de solo lectura con los acuerdos contenidos en el acta.
         return tuple(self._acuerdos)
 
-    # Localiza un acuerdo por su número dentro del acta.
+    # localiza un acuerdo por su número dentro del acta.
     def _buscar(self, n):
+        # busca y devuelve un acuerdo según su número dentro de esta acta.
         for a in self._acuerdos:
             if a.numero == n:
                 return a
         raise ValueError(f"El acta no tiene un acuerdo número {n}.")
 
-    # En el diagrama 2 estos tres métodos se llaman ...Acta (devuelven/usan Acuerdo)
+    # en el diagrama 2 estos tres métodos se llaman ...acta (devuelven/usan acuerdo)
     def agregarActa(self, texto):
+        # agrega un nuevo acuerdo al acta si esta aún no ha sido aprobada.
         if self._aprobada:
             raise ValueError("Un acta aprobada no se puede editar.")
         return Acuerdo(id=None, numero=len(self._acuerdos) + 1, texto=texto, responsable="",
@@ -602,19 +657,23 @@ class Acta(Entidad):
                        fechaRetiro=None, motivoRetiro="", acta=self)
 
     def editarActa(self, n, texto):
+        # edita el texto del acuerdo número n perteneciente a esta acta.
         self._buscar(n).editar(texto)
 
     def retirarActa(self, n, motivo):
+        # retira el acuerdo número n indicando el motivo y usando la fecha actual.
         self._buscar(n).retirar(motivo, date.today())
 
     def aprobar(self, fecha):
+        # aprueba el acta registrando su fecha de aprobación.
         if self._aprobada:
             raise ValueError("El acta ya está aprobada.")
         self._aprobada = True
         self._fechaAprobacion = _fecha(fecha, "la fecha de aprobación")
 
-    # Construye un resumen textual del acta y sus acuerdos vigentes.
+    # construye un resumen textual del acta y sus acuerdos vigentes.
     def leer(self):
+        # devuelve un resumen en texto con los datos del acta y sus acuerdos vigentes.
         lineas = [f"ACTA N° {self._numero} - {self._fecha.strftime('%d-%m-%Y')}",
                   f"Asistentes: {self._totalAsistentes}",
                   f"Estado: {'APROBADA' if self._aprobada else 'SIN APROBAR'}",
@@ -627,9 +686,11 @@ class Acta(Entidad):
 @con_getters("id", "numero", "texto", "responsable", "plazo", "votosAFavor",
              "votosEnContra", "vigente", "fechaRetiro", "motivoRetiro")
 class Acuerdo(Entidad):
+    # representa un acuerdo votado y registrado dentro de un acta.
 
     def __init__(self, id, numero, texto, responsable, plazo, votosAFavor, votosEnContra,
                  vigente, fechaRetiro, motivoRetiro, acta):
+        # crea un acuerdo verificando que el acta no esté aprobada y el número sea único.
         if not isinstance(acta, Acta):
             raise ValueError("Debe seleccionar el acta del acuerdo.")
         if acta.aprobada:
@@ -637,7 +698,7 @@ class Acuerdo(Entidad):
         numero = int(numero)
         if numero <= 0:
             raise ValueError("El número de acuerdo debe ser positivo.")
-        # El número de acuerdo debe ser único dentro de su acta.
+        # el número de acuerdo debe ser único dentro de su acta.
         if any(a.numero == numero for a in acta.acuerdos):
             raise ValueError(f"El acta ya tiene un acuerdo número {numero}.")
         texto = _texto(texto, "el texto del acuerdo", True)
@@ -659,15 +720,17 @@ class Acuerdo(Entidad):
         self._fechaRetiro = fechaRetiro
         self._motivoRetiro = motivoRetiro
         self._acta = acta
-        # El acta conserva el acuerdo para su consulta y gestión.
+        # el acta conserva el acuerdo para su consulta y gestión.
         acta._acuerdos.append(self)
 
     @property
     def acta(self):
+        # devuelve el acta a la que pertenece este acuerdo.
         return self._acta
 
-    # Solo se editan acuerdos vigentes de actas no aprobadas.
+    # solo se editan acuerdos vigentes de actas no aprobadas.
     def editar(self, texto):
+        # modifica el texto del acuerdo si sigue vigente y su acta no está aprobada.
         if self._acta.aprobada:
             raise ValueError("Un acta aprobada no se puede editar.")
         if not self._vigente:
@@ -675,6 +738,7 @@ class Acuerdo(Entidad):
         self._texto = _texto(texto, "el texto del acuerdo", True)
 
     def retirar(self, motivo, fecha):
+        # retira el acuerdo registrando el motivo y la fecha de retiro.
         if self._acta.aprobada:
             raise ValueError("Un acta aprobada no se puede editar.")
         if not self._vigente:
@@ -687,9 +751,11 @@ class Acuerdo(Entidad):
 @con_getters("id", "nombre", "descripcion", "objetivo", "presupuesto", "fechaInicio",
              "fechaTerminoEstimada", "estado", "fechaCancelacion", "motivoCancelacion")
 class Proyecto(Entidad):
+    # representa un proyecto comunitario y las participaciones de sus integrantes.
 
     def __init__(self, id, nombre, descripcion, objetivo, presupuesto, fechaInicio,
                  fechaTerminoEstimada, estado, fechaCancelacion, motivoCancelacion):
+        # inicializa un proyecto validando presupuesto, fechas y estado.
         nombre = _texto(nombre, "el nombre del proyecto", True)
         presupuesto = _no_negativo(float(presupuesto), "El presupuesto")
         fechaInicio = _fecha(fechaInicio, "la fecha de inicio")
@@ -712,18 +778,21 @@ class Proyecto(Entidad):
         self._estado = estado
         self._fechaCancelacion = fechaCancelacion
         self._motivoCancelacion = motivoCancelacion
-        self._participaciones = []  # composición: Proyecto 1 - 0..* Participacion
+        self._participaciones = []  # composición: proyecto 1 - 0..* participacion
 
     @property
     def participaciones(self):
+        # devuelve una tupla de solo lectura con las participaciones del proyecto.
         return tuple(self._participaciones)
 
-    # Obtiene los encargados activos para comprobar que el proyecto no quede sin ellos.
+    # obtiene los encargados activos para comprobar que el proyecto no quede sin ellos.
     def _encargados_vigentes(self):
+        # retorna la lista de participaciones vigentes con rol de encargado.
         return [p for p in self._participaciones
                 if p.vigente and p.rol == RolProyecto.ENCARGADO]
 
     def cambiarRol(self, socio, rol):
+        # cambia el rol de un socio que tenga participación vigente en el proyecto.
         for p in self._participaciones:
             if p.vigente and p.socio is socio:
                 p.cambiarRol(rol)
@@ -731,6 +800,7 @@ class Proyecto(Entidad):
         raise ValueError("Ese socio no participa actualmente en el proyecto.")
 
     def cambiarEstado(self, estado):
+        # actualiza el estado del proyecto si no está cancelado.
         if self._estado == EstadoProyecto.CANCELADO:
             raise ValueError("Un proyecto CANCELADO no se modifica.")
         if not isinstance(estado, EstadoProyecto):
@@ -740,6 +810,7 @@ class Proyecto(Entidad):
         self._estado = estado
 
     def cancelar(self, motivo):
+        # cancela el proyecto y cierra todas sus participaciones vigentes conservando el historial.
         motivo = _texto(motivo, "el motivo de cancelación", True)
         if self._estado == EstadoProyecto.CANCELADO:
             raise ValueError("El proyecto ya está CANCELADO.")
@@ -757,9 +828,11 @@ class Proyecto(Entidad):
 @con_getters("id", "rol", "desde", "hasta", "vigente", "tipoSalida", "motivoRelevo",
              "funciones", "horasSemanales", "observaciones")
 class Participacion(Entidad):
+    # vincula un socio con un proyecto indicando su rol, dedicación y estado de permanencia.
 
     def __init__(self, id, rol, desde, hasta, vigente, tipoSalida, motivoRelevo, funciones,
                  horasSemanales, observaciones, proyecto, socio):
+        # crea una participación validando que el proyecto no esté cancelado y el socio esté activo.
         if not isinstance(proyecto, Proyecto):
             raise ValueError("Debe seleccionar el proyecto.")
         if not isinstance(socio, Socio):
@@ -774,7 +847,7 @@ class Participacion(Entidad):
             raise ValueError("La fecha 'hasta' no puede ser anterior a 'desde'.")
         horasSemanales = int(horasSemanales)
         _no_negativo(horasSemanales, "Las horas semanales")
-        # Las participaciones vigentes requieren un socio habilitado y sin duplicados.
+        # las participaciones vigentes requieren un socio habilitado y sin duplicados.
         if vigente:
             Participacion._validar_ingreso(proyecto, socio)
         self._id = self._reservar_id(id)
@@ -789,11 +862,12 @@ class Participacion(Entidad):
         self._observaciones = _texto(observaciones, "las observaciones")
         self._proyecto = proyecto
         self._socio = socio
-        # Vincula la participación con el proyecto que la contiene.
+        # vincula la participación con el proyecto que la contiene.
         proyecto._participaciones.append(self)
 
     @staticmethod
     def _validar_ingreso(proyecto, socio):
+        # verifica que el socio esté activo y no tenga otra participación vigente en el proyecto.
         if not socio.estaHabilitado():
             raise ValueError("Solo un socio ACTIVO puede participar en un proyecto.")
         if any(p.vigente and p.socio is socio for p in proyecto.participaciones):
@@ -801,15 +875,17 @@ class Participacion(Entidad):
 
     @property
     def proyecto(self):
+        # devuelve el proyecto al que pertenece esta participación.
         return self._proyecto
 
     @property
     def socio(self):
+        # devuelve el socio asociado a esta participación.
         return self._socio
 
-    # agregarIntegrante, relegarIntegrante y retirarIntegrante aparecen en esta clase en el diagrama 2
+    # agregarintegrante, relegarintegrante y retirarintegrante aparecen en esta clase en el diagrama 2
     def agregarIntegrante(self, socio, rol):
-        """Asigna `socio` con el `rol` a esta participación."""
+        # asigna el socio con el rol indicado a esta participación.
         if not isinstance(rol, RolProyecto):
             raise ValueError("El rol no es válido.")
         Participacion._validar_ingreso(self._proyecto, socio)
@@ -817,24 +893,27 @@ class Participacion(Entidad):
         self._vigente, self._hasta, self._tipoSalida, self._motivoRelevo = True, None, "", ""
 
     def relegarIntegrante(self, socio, motivo):
+        # relega al socio verificando que coincida con esta participación.
         if self._socio is not socio:
             raise ValueError("Esta participación no corresponde a ese socio.")
         self.relegar(motivo, date.today())
 
     def retirarIntegrante(self, socio):
+        # retira voluntariamente al socio verificando que coincida con esta participación.
         if self._socio is not socio:
             raise ValueError("Esta participación no corresponde a ese socio.")
         self.retirar(date.today())
 
     def relegar(self, motivo, fecha):
-        """Salida decidida por la directiva (exige motivo)."""
+        # salida decidida por la directiva (exige motivo).
         self._cerrar(fecha, "RELEGADO", _texto(motivo, "el motivo del relevo", True))
 
     def retirar(self, fecha):
-        """Salida voluntaria (sin sanción)."""
+        # salida voluntaria (sin sanción).
         self._cerrar(fecha, "RETIRADO", "")
 
     def cambiarRol(self, rol):
+        # cambia el rol del integrante impidiendo que el proyecto quede sin encargados.
         if not isinstance(rol, RolProyecto):
             raise ValueError("El rol no es válido.")
         if not self._vigente:
@@ -844,8 +923,9 @@ class Participacion(Entidad):
             raise ValueError("El proyecto no puede quedar sin encargados.")
         self._rol = rol
 
-    # Centraliza el cierre de participaciones sin eliminar su historial.
+    # centraliza el cierre de participaciones sin eliminar su historial.
     def _cerrar(self, fecha, tipo, motivo, validar=True):
+        # cierra la participación registrando fecha, tipo de salida y motivo.
         if not self._vigente:
             raise ValueError("La participación ya no está vigente.")
         if self._proyecto.estado == EstadoProyecto.CANCELADO and validar:

@@ -1,5 +1,5 @@
-# Funciones, clases importadas y almacenamiento compartidos por todas las ventanas.
-# Interfaz gráfica: captura los datos y los entrega a las clases de modelo.py.
+# funciones, clases importadas y almacenamiento compartidos por todas las ventanas.
+# interfaz gráfica: captura los datos y los entrega a las clases de modelo.py.
 import math
 import re
 import tkinter as tk
@@ -8,13 +8,13 @@ from datetime import datetime, date
 from tkcalendar import DateEntry  # pip install tkcalendar
 from registros import crear_barra_botones
 
-# Las clases del diagrama están en modelo.py (debe estar en la misma carpeta)
+# las clases del diagrama están en modelo.py (debe estar en la misma carpeta)
 from modelo import (EstadoSocio, Cargo, EstadoProyecto, RolProyecto,
                     Socio, Cuota, Directiva, CargoAsignado,
                     Reunion, Asistencia, Acta, Acuerdo, Proyecto, Participacion)
 
-# Almacenamiento temporal: nueve listas del código original y participaciones.
-# Los registros son objetos del modelo; se pierden al cerrar el programa.
+# almacenamiento temporal: nueve listas del código original y participaciones.
+# los registros son objetos del modelo; se pierden al cerrar el programa.
 base_datos_temporal = {
     "socios": [],
     "cuotas": [],
@@ -28,7 +28,7 @@ base_datos_temporal = {
     "participaciones": []
 }
 
-# Opciones fijas utilizadas por los formularios.
+# opciones fijas utilizadas por los formularios.
 MESES = [
     "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
     "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
@@ -37,18 +37,20 @@ MESES = [
 CARGOS = [c.value for c in Cargo]
 
 
-# --- selector de fecha tipo calendario (DateEntry) ---
+# --- selector de fecha tipo calendario (dateentry) ---
 def crear_date_entry(parent):
+    # crea y devuelve un selector de fecha tipo calendario en formato dd-mm-yyyy.
     return DateEntry(parent, width=19, date_pattern="dd-mm-yyyy", state="readonly")
 
 
-# --- cuadro de texto multilínea (Text) ---
+# --- cuadro de texto multilínea (text) ---
 def crear_text_area(parent, width=32, height=3):
+    # crea y devuelve un cuadro de texto multilínea con ajuste por palabras.
     txt = tk.Text(parent, width=width, height=height, font=("Segoe UI", 9), wrap="word")
     return txt
 
 
-# Identificadores visibles A–J; el modelo conserva los enteros y su unicidad.
+# identificadores visibles a–j; el modelo conserva los enteros y su unicidad.
 CLASES_MODULO = {
     "socios": Socio,
     "cuotas": Cuota,
@@ -61,25 +63,28 @@ CLASES_MODULO = {
     "proyectos": Proyecto,
     "participaciones": Participacion,
 }
-# Cada módulo tiene una letra propia; el ID interno sigue siendo un entero.
+# cada módulo tiene una letra propia; el id interno sigue siendo un entero.
 LETRAS_ID = dict(zip(CLASES_MODULO, "ABCDEFGHIJ"))
 
 
 def formatear_id(numero, modulo):
+    # convierte un id entero en su formato visible con letra por módulo (ej. 0001-a).
     if type(numero) is not int or not 1 <= numero <= 9999:
         raise ValueError("ID fuera del rango 1 a 9999.")
     return f"{numero:04d}-{LETRAS_ID[modulo]}"
 
 
 def siguiente_id(modulo):
-    # Un único contador por clase, incluso si se crean objetos fuera del formulario.
+    # obtiene el próximo id disponible desde el contador único de la clase del módulo.
+    # un único contador por clase, incluso si se crean objetos fuera del formulario.
     numero = CLASES_MODULO[modulo].siguiente_id()
     return numero if numero <= 9999 else None
 
 
 def actualizar_id(campo, modulo):
+    # escribe el próximo id generado automáticamente en el campo de solo lectura.
     numero = siguiente_id(modulo)
-    # Se habilita la edición solo para escribir el ID generado por el sistema.
+    # se habilita la edición solo para escribir el id generado por el sistema.
     campo.configure(state="normal")
     try:
         campo.delete(0, "end")
@@ -89,7 +94,7 @@ def actualizar_id(campo, modulo):
 
 
 def leer_id(campo, modulo):
-    # Recalcula antes de crear el objeto si hay dos formularios abiertos.
+    # recalcula y devuelve el valor entero del id antes de crear el objeto.
     actualizar_id(campo, modulo)
     if siguiente_id(modulo) is None:
         raise ValueError("Se agotaron los ID de este módulo.")
@@ -97,26 +102,30 @@ def leer_id(campo, modulo):
 
 
 def guardar_registro(modulo, objeto, ventana, limpiar, mensaje):
-    # Se llama únicamente después de que el constructor valide el objeto.
+    # guarda el objeto validado en memoria, limpia el formulario y muestra confirmación.
+    # se llama únicamente después de que el constructor valide el objeto.
     base_datos_temporal[modulo].append(objeto)
-    # Limpiar actualiza el ID para el próximo ingreso sin borrar la lista.
+    # limpiar actualiza el id para el próximo ingreso sin borrar la lista.
     limpiar()
     messagebox.showinfo("Guardado", f"{mensaje}\nID: {formatear_id(objeto.id, modulo)}", parent=ventana)
 
 
-# Campos numéricos: permiten borrar, pero no escribir letras ni signos.
+# campos numéricos: permiten borrar, pero no escribir letras ni signos.
 def solo_numeros(texto):
+    # verifica que el texto ingresado esté vacío o contenga únicamente dígitos.
     return texto == "" or (texto.isascii() and texto.isdigit())
 
 
 def crear_campo_numerico(parent, width=22):
-    # %P contiene el texto completo que quedaría después de editar el campo.
+    # crea un campo de entrada (entry) que solo permite escribir dígitos numéricos.
+    # %p contiene el texto completo que quedaría después de editar el campo.
     return ttk.Entry(parent, width=width, validate="key",
                      validatecommand=(parent.register(solo_numeros), "%P"))
 
 
 def normalizar_rut_formulario(rut):
-    # El modelo valida el dígito verificador y la unicidad del RUT.
+    # limpia puntos y espacios y da formato estándar (ej. 12345678-5) al rut ingresado.
+    # el modelo valida el dígito verificador y la unicidad del rut.
     limpio = rut.replace(".", "").replace(" ", "").upper()
     cuerpo, separador, dv = limpio.partition("-")
     if not separador:
@@ -129,6 +138,7 @@ def normalizar_rut_formulario(rut):
 
 
 def validar_contacto(email, telefono):
+    # valida el formato del correo electrónico y que el teléfono tenga entre 7 y 15 dígitos.
     if email.strip() and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
         raise ValueError("Ingrese un correo válido.")
     telefono = telefono.strip()
@@ -139,9 +149,10 @@ def validar_contacto(email, telefono):
 
 
 class SelectorHora(ttk.Frame):
-    """Selector de horas y minutos, sin escritura libre."""
+    # selector de horas y minutos, sin escritura libre.
 
     def __init__(self, parent):
+        # inicializa los combobox desplegables de hora (00-23) y minuto (00-59).
         super().__init__(parent)
         self._hora = ttk.Combobox(self, values=[f"{h:02d}" for h in range(24)], width=3, state="readonly")
         self._minuto = ttk.Combobox(self, values=[f"{m:02d}" for m in range(60)], width=3, state="readonly")
@@ -151,24 +162,28 @@ class SelectorHora(ttk.Frame):
         self.limpiar()
 
     def get(self):
-        # Si falta una selección, la validación posterior decide si es obligatoria.
+        # devuelve la hora seleccionada en formato hh:mm o cadena vacía si está incompleta.
+        # si falta una selección, la validación posterior decide si es obligatoria.
         hora, minuto = self._hora.get(), self._minuto.get()
         return f"{hora}:{minuto}" if hora and minuto else ""
 
     def limpiar(self):
+        # restablece ambos selectores (hora y minuto) a vacío.
         self._hora.set("")
         self._minuto.set("")
 
 
 def crear_selector_hora(parent):
+    # crea y devuelve una instancia del widget selectorhora.
     return SelectorHora(parent)
 
 
 # ----------------------------------------------------------------------
-# Lectura de datos del formulario (convierte el texto a int, float o hora)
-# Si algo está mal escrito lanzan ValueError y la ventana muestra el aviso
+# lectura de datos del formulario (convierte el texto a int, float o hora)
+# si algo está mal escrito lanzan valueerror y la ventana muestra el aviso
 # ----------------------------------------------------------------------
 def leer_entero(texto, nombre, obligatorio=False, minimo=0):
+    # convierte un texto a entero validando si es obligatorio y su valor mínimo.
     texto = texto.strip()
     if not texto:
         if obligatorio or minimo > 0:
@@ -183,6 +198,7 @@ def leer_entero(texto, nombre, obligatorio=False, minimo=0):
 
 
 def leer_decimal(texto, nombre, obligatorio=False):
+    # convierte un texto a número decimal (float) rechazando valores no válidos o infinitos.
     texto = texto.strip().replace(",", ".")
     if not texto:
         if obligatorio:
@@ -198,7 +214,7 @@ def leer_decimal(texto, nombre, obligatorio=False):
 
 
 def leer_hora(texto, nombre, obligatorio=False):
-    """Hora en formato HH:MM (ejemplo 18:30). Vacío = sin hora."""
+    # convierte una hora en formato hh:mm (ejemplo 18:30) a objeto time; vacío = sin hora.
     texto = texto.strip()
     if not texto:
         if obligatorio:
@@ -210,53 +226,61 @@ def leer_hora(texto, nombre, obligatorio=False):
         raise ValueError(f"{nombre.capitalize()} debe tener el formato HH:MM (ejemplo 18:30).")
 
 
-# Lee el campo multilínea sin el salto de línea final de Tkinter.
+# lee el campo multilínea sin el salto de línea final de tkinter.
 def leer_texto(area):
+    # obtiene todo el texto escrito en un widget text sin el salto de línea final.
     return area.get("1.0", "end-1c")
 
 
 def avisar_error(win, error):
+    # muestra un cuadro de advertencia con el mensaje de error de validación.
     messagebox.showwarning("Validación", str(error), parent=win)
 
 
 # ----------------------------------------------------------------------
-# Listas desplegables con objetos ya guardados (para las relaciones del diagrama)
+# listas desplegables con objetos ya guardados (para las relaciones del diagrama)
 # ----------------------------------------------------------------------
 def opciones_socios():
+    # devuelve un diccionario con las etiquetas visibles y objetos socio guardados.
     return {f"{formatear_id(s.id, 'socios')} - {s.rut} - {s.nombre}": s for s in base_datos_temporal["socios"]}
 
 
 def opciones_directivas():
+    # devuelve un diccionario con las etiquetas visibles y objetos directiva guardados.
     return {f"{formatear_id(d.id, 'directivas')} - {d.nombre}": d for d in base_datos_temporal["directivas"]}
 
 
 def opciones_reuniones():
+    # devuelve un diccionario con las etiquetas visibles y objetos reunion guardados.
     return {f"{formatear_id(r.id, 'reuniones')} - {r.fecha.strftime('%d-%m-%Y')}": r for r in base_datos_temporal["reuniones"]}
 
 
 def opciones_actas():
+    # devuelve un diccionario con las etiquetas visibles y objetos acta guardados.
     return {f"Acta {a.numero} ({formatear_id(a.id, 'actas')})": a for a in base_datos_temporal["actas"]}
 
 
 def opciones_proyectos():
+    # devuelve un diccionario con las etiquetas visibles y objetos proyecto guardados.
     return {f"{formatear_id(p.id, 'proyectos')} - {p.nombre}": p for p in base_datos_temporal["proyectos"]}
 
 
 def opciones_integrantes():
-    """Solo las participaciones vigentes (los que ya salieron no se pueden modificar)."""
+    # devuelve solo las participaciones vigentes (los que ya salieron no se pueden modificar).
     return {f"{formatear_id(p.id, 'participaciones')} - {p.proyecto.nombre} / {p.socio.nombre} ({p.rol.value})": p
             for p in base_datos_temporal["participaciones"] if p.vigente}
 
 
 def crear_selector(parent, texto, fila, columna, obtener_opciones):
-    """Combobox con los objetos guardados. Se actualiza cada vez que se abre la lista."""
+    # combobox con los objetos guardados; se actualiza cada vez que se abre la lista.
     ttk.Label(parent, text=texto).grid(row=fila, column=columna, sticky="e", padx=5, pady=5)
     cmb = ttk.Combobox(parent, state="readonly", width=19)
 
     def actualizar():
+        # actualiza los valores desplegables consultando la lista actual de registros.
         cmb["values"] = list(obtener_opciones().keys())
 
-    # Actualiza las opciones al desplegar la lista, sin reabrir la ventana.
+    # actualiza las opciones al desplegar la lista, sin reabrir la ventana.
     cmb.configure(postcommand=actualizar)
     actualizar()
     if cmb["values"]:
@@ -266,8 +290,8 @@ def crear_selector(parent, texto, fila, columna, obtener_opciones):
 
 
 def elegir(cmb, obtener_opciones, nombre):
-    """Devuelve el objeto elegido en el selector (o avisa si no hay ninguno)."""
-    # La etiqueta visible permite recuperar el objeto real, no una copia.
+    # devuelve el objeto elegido en el selector (o avisa si no hay ninguno).
+    # la etiqueta visible permite recuperar el objeto real, no una copia.
     obj = obtener_opciones().get(cmb.get())
     if obj is None:
         raise ValueError(f"Debe seleccionar {nombre}. Si no hay ninguno, regístrelo primero en su módulo.")

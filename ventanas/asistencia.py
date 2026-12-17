@@ -22,10 +22,11 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 6: CONTROL DE ASISTENCIA  -> clase Asistencia
-# (pertenece a una Reunión y la registra un Socio)
+# ventana 6: control de asistencia -> clase asistencia
+# (pertenece a una reunión y la registra un socio)
 #-----------------------------------------------------------------------
 def abrir_ventana_asistencia(root):
+    # crea y configura la ventana secundaria para registrar la asistencia de un socio a una reunión.
     win = tk.Toplevel(root)
     win.title("6. Control de Asistencia - Asistencia")
     win.geometry("950x350")
@@ -46,7 +47,7 @@ def abrir_ventana_asistencia(root):
     ent_salida = crear_selector_hora(frame)
     ent_salida.grid(row=0, column=5, padx=5, pady=5)
 
-    # Selector de calendario para fecha de registro
+    # selector de calendario para fecha de registro
     ttk.Label(frame, text="Fecha Registro:").grid(row=1, column=0, sticky="e", padx=5, pady=5)
     cal_reg = crear_date_entry(frame)
     cal_reg.grid(row=1, column=1, padx=5, pady=5)
@@ -61,7 +62,7 @@ def abrir_ventana_asistencia(root):
     ttk.Checkbutton(frame, text="Presente", variable=var_presente).grid(row=1, column=4, sticky="e", padx=5, pady=5)
     ttk.Checkbutton(frame, text="Con Derecho a Voto", variable=var_voto).grid(row=1, column=5, sticky="w", padx=5, pady=5)
 
-    # Áreas de texto multilínea (Text) para justificación y observaciones
+    # áreas de texto multilínea (text) para justificación y observaciones
     ttk.Label(frame, text="Justificación:").grid(row=2, column=0, sticky="ne", padx=5, pady=5)
     txt_just = crear_text_area(frame, width=65, height=2)
     txt_just.grid(row=2, column=1, columnspan=5, sticky="w", padx=5, pady=5)
@@ -72,14 +73,14 @@ def abrir_ventana_asistencia(root):
 
     ttk.Checkbutton(frame, text="Inasistencia Justificada", variable=var_justificada).grid(row=4, column=1, sticky="w", padx=5, pady=4)
 
-    # NUEVO: reunión a la que pertenece la asistencia y socio que asistió (relaciones del diagrama)
+    # reunión a la que pertenece la asistencia y socio que asistió (relaciones del diagrama)
     cmb_reunion = crear_selector(frame, "Reunión:", 4, 2, opciones_reuniones)
     cmb_socio = crear_selector(frame, "Socio:", 4, 4, opciones_socios)
 
-    # Vincula la asistencia con el socio y la reunión seleccionados.
     def guardar():
+        # vincula la asistencia con el socio y la reunión seleccionados, la guarda e informa el quórum.
         try:
-            # Un ausente no guarda horarios ni derecho a voto en este registro.
+            # un ausente no guarda horarios ni derecho a voto en este registro.
             presente = var_presente.get()
             asistencia = Asistencia(
                 id=leer_id(ent_id, "asistencias"),
@@ -97,7 +98,7 @@ def abrir_ventana_asistencia(root):
         except ValueError as error:
             avisar_error(win, error)
             return
-        # Informa el quórum actualizado tras registrar la asistencia.
+        # informa el quórum actualizado tras registrar la asistencia.
         reunion = asistencia.reunion
         cuentan = sum(1 for a in reunion.asistencias if a.cuentaParaQuorum())
         estado_quorum = "alcanzado" if reunion.hayQuorum() else "no alcanzado"
@@ -105,6 +106,7 @@ def abrir_ventana_asistencia(root):
                          f"Asistencia registrada.\nQuórum {estado_quorum}: cuentan {cuentan} y se requieren {reunion.quorumMinimo}")
 
     def limpiar():
+        # actualiza el id correlativo y restablece todos los campos del formulario a su estado inicial.
         actualizar_id(ent_id, "asistencias")
         cal_reg.set_date(date.today())
         ent_llegada.limpiar()

@@ -20,9 +20,10 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 5: GESTIÓN DE REUNIONES  -> clase Reunion
+# ventana 5: gestión de reuniones -> clase reunion
 #-----------------------------------------------------------------------
 def abrir_ventana_reuniones(root):
+    # crea y configura la ventana secundaria para registrar reuniones y sus datos.
     win = tk.Toplevel(root)
     win.title("5. Gestión de Reuniones - Reunion")
     win.geometry("950x360")
@@ -35,12 +36,12 @@ def abrir_ventana_reuniones(root):
     ent_id.grid(row=0, column=1, padx=5, pady=5)
     actualizar_id(ent_id, "reuniones")
 
-    # Selector de calendario para la fecha de reunión
+    # selector de calendario para la fecha de reunión
     ttk.Label(frame, text="Fecha:").grid(row=0, column=2, sticky="e", padx=5, pady=5)
     cal_fecha = crear_date_entry(frame)
     cal_fecha.grid(row=0, column=3, padx=5, pady=5)
 
-    # Lista desplegable (Combobox) para tipo de reunión
+    # lista desplegable (combobox) para tipo de reunión
     ttk.Label(frame, text="Tipo:").grid(row=0, column=4, sticky="e", padx=5, pady=5)
     cmb_tipo = ttk.Combobox(frame, values=["ORDINARIA", "EXTRAORDINARIA", "DIRECTIVA", "INFORMATIVA"], state="readonly", width=19)
     cmb_tipo.current(0)
@@ -54,7 +55,7 @@ def abrir_ventana_reuniones(root):
     ent_termino = crear_selector_hora(frame)
     ent_termino.grid(row=1, column=3, padx=5, pady=5)
 
-    # Lista desplegable (Combobox) para lugar de reunión
+    # lista desplegable (combobox) para lugar de reunión
     ttk.Label(frame, text="Lugar:").grid(row=1, column=4, sticky="e", padx=5, pady=5)
     cmb_lugar = ttk.Combobox(frame, values=["SEDE JUNTA DE VECINOS", "PLAZA / ESPACIO ABIERTO", "ONLINE", "OTRO"], state="readonly", width=19)
     cmb_lugar.current(0)
@@ -65,17 +66,17 @@ def abrir_ventana_reuniones(root):
     ent_quorum.grid(row=2, column=1, padx=5, pady=5)
 
     var_realizada = tk.BooleanVar()
-    # El quórum no se marca a mano: se calcula con Reunion.hayQuorum() según las asistencias
+    # el quórum no se marca a mano: se calcula con reunion.hayquorum() según las asistencias
     ttk.Label(frame, text="Quórum: se calcula con las asistencias").grid(row=2, column=2, columnspan=2, sticky="w", padx=5, pady=5)
     ttk.Checkbutton(frame, text="Realizada", variable=var_realizada).grid(row=2, column=5, sticky="w", padx=5, pady=5)
 
-    # Área de texto multilínea (Text) para temas a tratar
+    # área de texto multilínea (text) para temas a tratar
     ttk.Label(frame, text="Temas a tratar:\n(Tabla)").grid(row=3, column=0, sticky="ne", padx=5, pady=5)
     txt_temas = crear_text_area(frame, width=65, height=4)
     txt_temas.grid(row=3, column=1, columnspan=5, sticky="w", padx=5, pady=5)
 
-    # Crea la reunión; el quórum se calcula a partir de sus asistencias.
     def guardar():
+        # valida los datos del formulario, crea el objeto reunion y lo guarda en memoria.
         try:
             reunion = Reunion(
                 id=leer_id(ent_id, "reuniones"),
@@ -94,6 +95,7 @@ def abrir_ventana_reuniones(root):
         guardar_registro("reuniones", reunion, win, limpiar, "Reunión registrada.")
 
     def limpiar():
+        # actualiza el id correlativo y restablece todos los campos del formulario a su estado inicial.
         actualizar_id(ent_id, "reuniones")
         cal_fecha.set_date(date.today())
         ent_inicio.limpiar()

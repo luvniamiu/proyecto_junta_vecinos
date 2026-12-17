@@ -25,15 +25,16 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 10: INTEGRANTES DE PROYECTOS  -> clase Participacion
+# ventana 10: integrantes de proyectos -> clase participacion
 # (agregar, relegar, retirar, cambiar rol y cancelar proyecto)
 #-----------------------------------------------------------------------
 def abrir_ventana_participacion(root):
+    # crea y configura la ventana secundaria para gestionar integrantes y cancelación de proyectos.
     win = tk.Toplevel(root)
     win.title("10. Integrantes de Proyectos - Participacion")
     win.geometry("950x640")
 
-    # ---------------- Parte 1: agregar un integrante ----------------
+    # ---------------- parte 1: agregar un integrante ----------------
     frame = ttk.LabelFrame(win, text="Agregar integrante a un proyecto", padding=12)
     frame.pack(fill="x", padx=10, pady=(8, 4))
 
@@ -66,11 +67,11 @@ def abrir_ventana_participacion(root):
     txt_obs = crear_text_area(frame, width=65, height=2)
     txt_obs.grid(row=3, column=1, columnspan=5, sticky="w", padx=5, pady=5)
 
-    # Registra al integrante mediante una participación asociada al proyecto.
     def guardar():
+        # registra al integrante mediante una participación asociada al proyecto y lo guarda en memoria.
         try:
-            # El integrante nace vigente (hasta = vacío). Las reglas las aplica la clase:
-            # solo un socio ACTIVO y sin duplicados vigentes en el mismo proyecto.
+            # el integrante nace vigente (hasta = vacío). las reglas las aplica la clase:
+            # solo un socio activo y sin duplicados vigentes en el mismo proyecto.
             participacion = Participacion(
                 id=leer_id(ent_id, "participaciones"),
                 rol=RolProyecto(cmb_rol.get()),
@@ -90,6 +91,7 @@ def abrir_ventana_participacion(root):
         guardar_registro("participaciones", participacion, win, limpiar, "Integrante agregado al proyecto.")
 
     def limpiar():
+        # actualiza el id correlativo y restablece los campos de ingreso de integrantes.
         actualizar_id(ent_id, "participaciones")
         cal_desde.set_date(date.today())
         for e in (ent_horas,):
@@ -98,7 +100,7 @@ def abrir_ventana_participacion(root):
         txt_fun.delete("1.0", "end")
         txt_obs.delete("1.0", "end")
 
-    # ---------------- Parte 2: acciones sobre lo ya guardado ----------------
+    # ---------------- parte 2: acciones sobre lo ya guardado ----------------
     acciones = ttk.LabelFrame(win, text="Acciones sobre integrantes y proyectos", padding=12)
     acciones.pack(fill="x", padx=10, pady=4)
 
@@ -117,8 +119,8 @@ def abrir_ventana_participacion(root):
     ttk.Label(acciones, text="(el motivo se exige al relegar un integrante o al cancelar un proyecto)").grid(
         row=2, column=1, columnspan=3, sticky="w", padx=5)
 
-    # Aplica una operación sobre la participación seleccionada.
     def ejecutar(accion, mensaje):
+        # aplica una operación sobre la participación seleccionada y muestra confirmación.
         try:
             participacion = elegir(cmb_integrante, opciones_integrantes, "el integrante")
             accion(participacion)
@@ -129,14 +131,17 @@ def abrir_ventana_participacion(root):
         messagebox.showinfo("Listo", mensaje, parent=win)
 
     def relegar():
+        # relega al integrante seleccionado registrando el motivo indicado y la fecha actual.
         ejecutar(lambda p: p.relegar(leer_texto(txt_motivo), date.today()),
                  "Integrante relegado. Quedó registrado el motivo.")
 
     def retirar():
+        # retira voluntariamente al integrante seleccionado sin sanción.
         ejecutar(lambda p: p.retirar(date.today()),
                  "Integrante retirado (salida voluntaria, sin sanción).")
 
     def cambiar_rol():
+        # actualiza el rol del integrante seleccionado por el elegido en la lista.
         ejecutar(lambda p: p.cambiarRol(RolProyecto(cmb_nuevo_rol.get())),
                  "Rol actualizado.")
 
@@ -146,15 +151,15 @@ def abrir_ventana_participacion(root):
     ttk.Button(botones, text="Retirar", command=retirar).pack(side="left", padx=5)
     ttk.Button(botones, text="Cambiar rol", command=cambiar_rol).pack(side="left", padx=5)
 
-    # ---------------- Parte 3: cancelar un proyecto ----------------
+    # ---------------- parte 3: cancelar un proyecto ----------------
     cancelacion = ttk.LabelFrame(win, text="Cancelar un proyecto (cierra todas sus participaciones vigentes)", padding=12)
     cancelacion.pack(fill="x", padx=10, pady=4)
 
     cmb_proy_canc = crear_selector(cancelacion, "Proyecto:", 0, 0, opciones_proyectos)
     cmb_proy_canc.configure(width=40)
 
-    # Solicita confirmación antes de cerrar las participaciones del proyecto.
     def cancelar_proyecto():
+        # solicita confirmación antes de cancelar el proyecto y cerrar sus participaciones vigentes.
         try:
             proyecto = elegir(cmb_proy_canc, opciones_proyectos, "el proyecto")
             if not messagebox.askyesno("Confirmar", f"¿Cancelar el proyecto '{proyecto.nombre}'?\nSe cerrarán todas sus participaciones vigentes.", parent=win):

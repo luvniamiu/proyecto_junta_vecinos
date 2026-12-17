@@ -19,10 +19,10 @@ from comunes import (
 )
 
 #-----------------------------------------------------------------------
-# VENTANA 1: GESTIÓN DE SOCIOS  -> clase Socio
+# ventana 1: gestión de socios -> clase socio
 #-----------------------------------------------------------------------
 def abrir_ventana_socios(root):
-    # ventana secundaria (Toplevel)
+    # crea y configura la ventana secundaria para registrar y gestionar los datos de un socio.
     win = tk.Toplevel(root)
     win.title("1. Gestión de Socios - Socio")
     win.geometry("950x340")
@@ -55,7 +55,7 @@ def abrir_ventana_socios(root):
     ent_dir = ttk.Entry(frame, width=22)
     ent_dir.grid(row=1, column=5, padx=5, pady=5)
 
-    # Selectores de calendario para fechas de ingreso y retiro
+    # selectores de calendario para fechas de ingreso y retiro
     ttk.Label(frame, text="Fecha Ingreso:").grid(row=2, column=0, sticky="e", padx=5, pady=5)
     cal_ingreso = crear_date_entry(frame)
     cal_ingreso.grid(row=2, column=1, padx=5, pady=5)
@@ -64,19 +64,19 @@ def abrir_ventana_socios(root):
     cal_retiro = crear_date_entry(frame)
     cal_retiro.grid(row=2, column=3, padx=5, pady=5)
 
-    # Lista desplegable (Combobox) para estado del socio
+    # lista desplegable (combobox) para estado del socio
     ttk.Label(frame, text="Estado Socio:").grid(row=2, column=4, sticky="e", padx=5, pady=5)
     cmb_estado = ttk.Combobox(frame, values=[e.value for e in EstadoSocio], state="readonly", width=19)
     cmb_estado.current(0)
     cmb_estado.grid(row=2, column=5, padx=5, pady=5)
 
-    # Área de texto multilínea (Text) para motivo de retiro
+    # área de texto multilínea (text) para motivo de retiro
     ttk.Label(frame, text="Motivo Retiro:").grid(row=3, column=0, sticky="ne", padx=5, pady=5)
     txt_motivo = crear_text_area(frame, width=65, height=3)
     txt_motivo.grid(row=3, column=1, columnspan=5, sticky="w", padx=5, pady=5)
 
-    # Captura los datos y crea el socio aplicando las validaciones del modelo.
     def guardar():
+        # captura los datos, valida contacto y fechas, crea el objeto socio y lo guarda en memoria.
         try:
             validar_contacto(ent_email.get(), ent_tel.get())
             estado = EstadoSocio(cmb_estado.get())
@@ -91,18 +91,18 @@ def abrir_ventana_socios(root):
                 telefono=ent_tel.get(),
                 direccion=ent_dir.get(),
                 fechaIngreso=cal_ingreso.get_date(),
-                # La fecha y el motivo de retiro solo cuentan si el socio está RETIRADO
+                # la fecha y el motivo de retiro solo cuentan si el socio está retirado
                 fechaRetiro=cal_retiro.get_date() if retirado else None,
                 motivoRetiro=leer_texto(txt_motivo) if retirado else "",
                 estado=estado)
         except ValueError as error:
             avisar_error(win, error)
             return
-        # Solo se añade a la lista si la creación del objeto no lanzó un error.
+        # solo se añade a la lista si la creación del objeto no lanzó un error.
         guardar_registro("socios", socio, win, limpiar, "Socio guardado correctamente.")
 
-    # Limpia los controles, no los registros guardados en memoria.
     def limpiar():
+        # actualiza el id correlativo y limpia los controles del formulario sin borrar registros.
         actualizar_id(ent_id, "socios")
         cal_ingreso.set_date(date.today())
         cal_retiro.set_date(date.today())
