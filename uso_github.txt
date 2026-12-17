@@ -24,7 +24,7 @@ Prepara todos los archivos que modificaste
 git add .
 
 Guarda los cambios con un mensaje que describa qué hiciste
-git commit -m "Actualización: se agregó validación en ventana de cuotas"
+git commit -m "comentario"
 
 Sube los cambios a GitHub
 git push

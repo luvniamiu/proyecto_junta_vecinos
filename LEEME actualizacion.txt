@@ -1,33 +1,53 @@
-EDICIÓN POR VENTANAS
 
-Ejecutar python sistema_junta_vecinos.py desde esta carpeta.
-comunes.py contiene las utilidades y el único diccionario temporal.
-modelo.py mantiene las clases; registros.py contiene el visor.
-Cada archivo de ventanas/ contiene una función de apertura y sus callbacks.
-No ejecutar los módulos de ventanas por separado.
+Actualizaciones de Código
+
+Para iniciar el programa,se ejecuto `python sistema_junta_vecinos.py` desde esta carpeta.
+Organicé el proyecto de la siguiente manera: en `comunes.py` dejé las utilidades y el
+único diccionario temporal; en `modelo.py` mantuve las clases; en `registros.py` ubiqué
+el visor; y en cada archivo de `ventanas/` dejé una función de apertura con sus callbacks.
+No ejecuto los módulos de ventanas por separado.
 
 SISTEMA DE GESTIÓN — JUNTA DE VECINOS
 Versión final de integración (V7.1 corregida + modelo + visor)
 
-Ejecutar: python sistema_junta_vecinos.py
-Mantener los tres archivos .py en la misma carpeta. Requiere Python 3, Tkinter y tkcalendar.
-Si falta tkcalendar, instalarlo en el entorno Python utilizado para ejecutar el programa.
+se ejecuto el sistema con `python sistema_junta_vecinos.py`, manteniendo los tres archivos .py
+en la misma carpeta. El proyecto requiere Python 3, Tkinter y tkcalendar (si falta tkcalendar,
+debo instalarlo en el entorno Python que use para ejecutarlo).
 
-Integración:
-- Se conserva modelo.py sin cambios y el almacenamiento temporal de objetos.
-- IDs automáticos, de 0001-A a 9999-J según módulo; la clase Entidad es la única fuente del siguiente ID. No se editan manualmente.
-- Selectores de horas y minutos en reuniones y asistencias; campos numéricos validados.
-- Se conservan los importes decimales del modelo (cuotas y presupuestos).
-- Se limpian los formularios y calendarios después de guardar; se conservan las selecciones de entidades asociadas para facilitar el ingreso sucesivo.
-- El visor de registros usa los atributos públicos y muestra los IDs de objetos relacionados. No modifica los datos. Se actualiza al volver a abrirlo.
-- Se conserva el quórum automático y las asociaciones originales. La asistencia ausente no guarda horarios ni derecho a voto en ese registro.
-- No hay almacenamiento persistente.
+Integración que realicé:
+- Se conservó modelo.py sin cambios y se mantuvo el almacenamiento temporal de objetos.
+- Se implementaron IDs automáticos de 0001-A a 9999-J según el módulo; la clase Entidad es la única
+  fuente del siguiente ID y no se editan manualmente.
+- Se agregaron selectores de horas y minutos en reuniones y asistencias, junto con campos numéricos validados.
+- Se conservaron los importes decimales del modelo para cuotas y presupuestos.
+- Se configuró la limpieza de formularios y calendarios después de guardar, conservando las selecciones
+  de entidades asociadas para facilitar el ingreso sucesivo.
+- Se diseñó el visor de registros para usar los atributos públicos y mostrar los IDs de los objetos
+  relacionados; no modifica los datos y se actualiza al volver a abrirlo.
+- Se mantiene el quórum automático y las asociaciones originales. En el caso de una asistencia ausente,
+  no se guardan horarios ni derecho a voto en ese registro.
+- No se incluyó almacenamiento persistente.
 
-Pruebas: sintaxis de los tres archivos; guardado, ID automático, visor Treeview y detalles en los diez módulos; cálculo del quórum, relación acta-acuerdo y registro de tres acuerdos tras reabrir ventanas, incluidas dos ventanas simultáneas y rechazo de acuerdo duplicado. Tkinter se ejecutó en pantalla virtual. Se utilizó un sustituto de DateEntry solo en las pruebas porque tkcalendar no está disponible en el entorno de prueba. El sustituto no se incluye. Falta comprobar el calendario real y la apariencia en el equipo de destino.
+se probo la sintaxis de los tres archivos; el guardado, los IDs automáticos, el visor Treeview y los
+detalles en los diez módulos; además del cálculo del quórum, la relación acta-acuerdo y el registro
+de tres acuerdos tras reabrir ventanas (incluyendo dos ventanas simultáneas y el rechazo de un
+acuerdo duplicado). Ejecuté Tkinter en una pantalla virtual y utilicé un sustituto de DateEntry solo
+durante las pruebas porque tkcalendar no está disponible en ese entorno (este sustituto no lo incluí
+en el proyecto). Me falta comprobar el calendario real y la apariencia en el equipo de destino.
 
-Para registrar acuerdos: crear reunión, crear acta no aprobada asociada a ella, crear acuerdos con números distintos dentro del acta. Consultar Ver registros.
+Para registrar acuerdos:
+Primero se crea una reunión, luego un acta no aprobada asociada a ella y finalmente los acuerdos con
+números distintos dentro del acta. Después consulto la información en Ver registros.
 
-Ajustes finales: presupuesto obligatorio (se admite 0 y montos decimales), normalización de RUT en el formulario antes de validar en el modelo, rechazo del RUT cero y de teléfonos que no tienen entre 7 y 15 dígitos. Se conserva modelo.py sin cambios.
+Ajustes finales:
+se dejo presupuesto como campo obligatorio (admito 0 y montos decimales), normalicé el RUT en el
+formulario antes de validarlo en el modelo y configuré el rechazo del RUT cero y de teléfonos que
+no tengan entre 7 y 15 dígitos. Conservé modelo.py sin cambios.
 
-No ejecutar sistema_validaciones_v7_1.py junto con este programa: sistema_junta_vecinos.py ya incorpora su funcionalidad.
-Pruebas adicionales: rechazo de RUT cero y duplicado, teléfono con pocos dígitos, presupuesto vacío y NaN, hora de término anterior, acta y asistencia duplicadas. Todos los módulos superaron las pruebas de guardado y visualización con el sustituto de calendario.
+No ejecuto sistema_validaciones_v7_1.py junto con este programa, porque sistema_junta_vecinos.py
+ya incorpora su funcionalidad.
+
+Pruebas adicionales:
+Verificacion del rechazo de RUT cero y duplicado, teléfono con pocos dígitos, presupuesto vacío y NaN,
+hora de término anterior, y acta o asistencia duplicadas. Todos los módulos superaron mis pruebas de
+guardado y visualización con el sustituto de calendario.
