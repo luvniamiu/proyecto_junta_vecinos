@@ -28,3 +28,6 @@ git commit -m "Actualización: se agregó validación en ventana de cuotas"
 
 Sube los cambios a GitHub
 git push
+
+*verificar si hay cambios*
+git status
